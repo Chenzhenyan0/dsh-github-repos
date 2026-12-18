@@ -59,6 +59,17 @@ expect(/viewBox="0 0 36 36"/.test(icon), 'icon.svg should use a 36x36 viewBox')
 expect(!/<script|<style|<foreignObject|<image|<text/.test(icon), 'icon.svg must be self-contained geometry')
 expect(statSync(join(root, 'icon.svg')).size < 256 * 1024, 'icon.svg exceeds the 256 KiB limit')
 
+// Documentation ships in both languages, and each pair must link to the other so
+// a reader lands on their own language instead of the English page.
+for (const [primary, translated] of [['README.md', 'README.zh.md'], ['INSTALL.md', 'INSTALL.zh.md']]) {
+  for (const file of [primary, translated]) {
+    expect(existsSync(join(root, file)), `${file} is missing`)
+  }
+  if (!existsSync(join(root, primary)) || !existsSync(join(root, translated))) continue
+  expect(readFileSync(join(root, primary), 'utf8').includes(`(${translated})`), `${primary} does not link to ${translated}`)
+  expect(readFileSync(join(root, translated), 'utf8').includes(`(${primary})`), `${translated} does not link to ${primary}`)
+}
+
 const forbidden = [/ghp_[A-Za-z0-9]{10,}/, /github_pat_[A-Za-z0-9_]{20,}/, /gho_[A-Za-z0-9]{10,}/, /ghs_[A-Za-z0-9]{10,}/]
 for (const file of ['index.js', 'client.js', 'README.md', 'INSTALL.md',
   'src/host/github-api.js', 'src/host/auth.js', 'src/host/store.js',

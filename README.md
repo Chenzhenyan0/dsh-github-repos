@@ -1,21 +1,27 @@
 # GitHub repositories
 
+**English** | [中文](README.zh.md)
+
 A DeepSeek Harness (DSH) sidebar plugin that manages **your own** GitHub
 repositories: connect with a GitHub OAuth device flow or a personal access
 token, then browse, search, create, edit, archive and delete repositories from a
 panel inside DSH.
 
-**安装步骤见 [INSTALL.md](INSTALL.md)**（要求 DSH ≥ `0.3.0-rc.4`，无第三方依赖、无需构建）。
+**Installation: see [INSTALL.md](INSTALL.md)** (requires DSH ≥ `0.3.0-rc.4`; no
+third-party dependencies, no build step).
 
-### 一键安装
+### Quick install
 
-DSH → **Plugins** → **添加插件** → 粘贴仓库地址：
+DSH → **Plugins** → **Add plugin** → paste the repository address:
 
 ```
 https://github.com/Chenzhenyan0/dsh-github-repos
 ```
 
-安装器把它当作 Git 规格（不是 npm 包名），从仓库根目录装这份 bundle；仓库需公开、分支 `main` 上要有代码。详见 [INSTALL.md](INSTALL.md#一键安装官方入口推荐)。
+The installer treats it as a Git spec (not an npm package name) and installs the
+bundle from the repository root; the repository must be public and `main` must
+already have code. See
+[INSTALL.md](INSTALL.md#quick-install-official-entry-point-recommended).
 
 Everything that talks to GitHub runs in the DSH Host process. The browser half
 never receives a token: it asks the Host to perform an operation and gets back
@@ -277,10 +283,14 @@ src/host/github-api.js  GitHub REST wrapper; normalizes every failure
 src/host/auth.js        the two auth providers behind one interface
 src/host/store.js       credential records and the browser-safe state
 src/host/access.js      the agent's four capability switches
-src/host/routes.js      action dispatcher shared by the panel
+src/host/publish.js     directory reading for publication (text only, bounded)
+src/host/routes.js      action dispatcher shared by the panel and the tool
 src/host/tools.js       the `github_repos` agent tool and its permission gate
 client.js             Client half: sidebar row, panel, styles
-locale/en.json        display title and description
-locale/zh.json        Chinese display title and description
+locale/en.json        display title and description (English)
+locale/zh.json        display title and description (Chinese)
 icon.svg              36x36 branch mark
+README.zh.md          this document in Chinese
+INSTALL.md            installation guide (English)
+INSTALL.zh.md         installation guide (Chinese)
 ```

@@ -38,7 +38,9 @@
     "locale/*.json",
     "icon.svg",
     "README.md",
+    "README.zh.md",
     "INSTALL.md",
+    "INSTALL.zh.md",
     "LICENSE"
   ],
   "engines": {

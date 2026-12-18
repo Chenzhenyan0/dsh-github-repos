@@ -1,162 +1,200 @@
-# 安装教程
+# Installation
 
-本插件是 DSH（DeepSeek Harness）的**本地 bundle**，纯 ESM，无第三方依赖：不需要 `npm install`，不需要构建步骤，也不需要联网安装任何包。
+**English** | [中文](INSTALL.zh.md)
 
-## 一键安装（官方入口，推荐）
+This is a **local bundle** for DSH (DeepSeek Harness). It is pure ESM with no
+third-party dependencies: no `npm install`, no build step, and no package
+download at install time.
 
-DSH → **Plugins** 页 → 右上角 **添加插件** → 把下面这行粘进输入框 → **安装**：
+## Quick install (official entry point, recommended)
+
+DSH → **Plugins** → **Add plugin** (top right) → paste this into the field → **Install**:
 
 ```
 https://github.com/Chenzhenyan0/dsh-github-repos
 ```
 
-也接受 Git 简写形式：
+The Git shorthand is accepted as well:
 
 ```
 github:Chenzhenyan0/dsh-github-repos
 ```
 
-由 DSH 自己的安装器（plugin-manager）解析：它把这段识别为 **Git 规格**而不是 npm 包名，交给 pnpm 从仓库克隆，装上仓库根目录这份 bundle。安装源的「npm 官方源」下拉保持默认即可——Git 地址不经过 registry。
+DSH's own installer (plugin-manager) parses this: it recognises a **Git spec**
+rather than an npm package name, hands it to pnpm to clone, and installs the
+bundle from the repository root. Leave the source selector on its default
+(`npm 官方源`) — a Git address does not go through the registry.
 
-几点前置条件，缺一就会失败：
+Four preconditions; missing any one fails the install:
 
-| 条件 | 说明 |
+| Requirement | Why |
 |---|---|
-| 仓库**公开** | 安装前 DSH 会跑 `git ls-remote` 预检，且**禁用凭据助手**；私有仓库预检必然失败 |
-| 机器能直连 `github.com:443` | 预检走 git 的 HTTP(S) 传输，与浏览器的网络栈不是一回事 |
-| 分支 `main` 上已有代码 | 空仓库没有 `package.json`，pnpm 无从安装 |
-| DSH ≥ `0.3.0-rc.4` | 低于此版本会被 `engines.dsh` 拒绝 |
+| The repository is **public** | Before installing, DSH runs `git ls-remote` with **credential helpers disabled**; a private repository cannot pass that check |
+| The machine reaches `github.com:443` | The check uses git's HTTP(S) transport, which is a different network stack from the browser |
+| `main` already has code | An empty repository has no `package.json` for pnpm to install |
+| DSH ≥ `0.3.0-rc.4` | Older versions are refused by `engines.dsh` |
 
-安装成功后无需重启；**Plugins** 页出现 `@local/github-repos` 一行，侧栏出现 **GitHub 仓库** 入口。
+No restart is needed afterwards: a row appears on the **Plugins** page and a
+**GitHub repos** entry appears in the sidebar.
 
-## 0. 前提
+## 0. Requirements
 
-| 项 | 要求 |
+| Item | Requirement |
 |---|---|
-| DSH 版本 | ≥ `0.3.0-rc.4`（`package.json` 的 `engines.dsh` 已声明，低于此版本会被拒绝加载） |
-| 宿主能力 | 需要 `webServer` 与 `credentials` 服务（桌面版与 Web 版都已具备） |
-| 网络 | 能访问 `api.github.com`；OAuth 方式还需要 `github.com` |
+| DSH version | ≥ `0.3.0-rc.4` (declared in `engines.dsh`; older versions refuse to load it) |
+| Host services | `webServer` and `credentials` (both present in Desktop and Web builds) |
+| Network | Reach `api.github.com`; the OAuth path also needs `github.com` |
 
-## 1. 取得代码
+## 1. Get the code
 
 ```bash
-git clone https://github.com/<你的账号>/dsh-github-repos.git
+git clone https://github.com/Chenzhenyan0/dsh-github-repos.git
 cd dsh-github-repos
 ```
 
-也可以直接下载 ZIP 解压。**注意**：插件目录必须是包含 `package.json` 的那一层。
+Downloading and unzipping the ZIP works too. **Note**: the plugin directory is
+the one that contains `package.json`.
 
-## 2. 安装
+## 2. Install
 
-三种方式任选其一，效果相同。
+Pick one of the three; they are equivalent.
 
-### 方式 A：图形界面（最省事）
+### Option A — the UI (least work)
 
-DSH → **Plugins** 页 → **Add plugin** → 选择插件目录（`dsh-github-repos` 这一层）。
+DSH → **Plugins** → **Add plugin** → choose the plugin directory
+(the `dsh-github-repos` level).
 
-### 方式 B：交给 Agent
+### Option B — let the agent do it
 
-让 DSH 里的 Agent 调用：
+Ask the agent in DSH to call:
 
 ```
 plugin_manager  action: install_bundle
-target: /绝对路径/dsh-github-repos
+target: /absolute/path/dsh-github-repos
 ```
 
-安装结果里 `application: applied` 表示已经生效，不需要重启。
+`application: applied` in the result means it is live; no restart needed.
 
-### 方式 C：不要手改 profile
+### Option C — do not hand-edit the profile
 
-**不要**手动编辑 profile 目录下的 `cordis.patch.yml` 或 `package.json`。`install_bundle` / Add plugin 会正确完成包安装与 bundle 选择；手改容易和 profile 的其他改动互相覆盖。
+Do **not** edit `cordis.patch.yml` or `package.json` inside the profile
+directory. `install_bundle` / Add plugin perform the package installation and
+bundle selection correctly; hand edits tend to fight with other profile changes.
 
-## 3. 验证安装
+## 3. Verify the install
 
-1. **Plugins** 页出现一行 `@local/github-repos`，有图标与标题「GitHub 仓库 / GitHub repos」。
-2. 左侧边栏出现 **GitHub 仓库** 这一行。
-   - 若没看到：侧栏面板列表右上角的 **More（⋯）** 里找，或在该处把它固定回侧栏——当有插件注册了「More」菜单时，未固定的面板会被收进去。
-3. 点开这一行，中央区域应显示 **连接 GitHub** 界面（不是空白、不是 401）。
+1. The **Plugins** page lists `@local/github-repos` with an icon and the title
+   "GitHub repositories / GitHub 仓库".
+2. The sidebar shows a **GitHub repos** row.
+   - If it is missing: look in the panel list's **More (⋯)** menu, or pin it back
+     from there — when any plugin registers that menu, unpinned panels are folded
+     into it.
+3. Open the row: the centre column should show the **Connect GitHub** screen
+   (not blank, not a 401).
 
-> 出现 `DSH refused this panel's request (401)`：说明当前页面没有带上 owner 会话凭据。刷新一次页面；仍如此则说明该部署的页面鉴权与服务端路由鉴权口径不一致，需要把路由改为自建围栏（见 README「Security notes」）。
+> `DSH refused this panel's request (401)` means the page did not carry the owner
+> session credential. Refresh once; if it persists, the deployment's page
+> authentication and its route authentication disagree, and the route needs its
+> own fence (see "Security notes" in the README).
 
-## 4. 连接 GitHub 账号
+## 4. Connect a GitHub account
 
-### 4.1 个人访问令牌（推荐，最快）
+### 4.1 Personal access token (simplest, fastest)
 
-面板里「个人访问令牌」标签下有一排**快速申请入口**，会跳到 GitHub 建令牌页并预选本插件需要的权限：
+The "Personal access token" tab has a **quick-apply row** that opens GitHub's
+token page with this plugin's permissions preselected:
 
-- `classic · repo + read:user` —— 管理私有与公开仓库
-- `classic · 仅公开仓库` —— 最小权限（`public_repo` + `read:user`）
-- `fine-grained` —— 细粒度令牌（GitHub 不支持用 URL 预选权限，需按第 5 节勾选）
+- `classic · repo + read:user` — private and public repositories
+- `classic · public repos only` — least privilege (`public_repo` + `read:user`)
+- `fine-grained` — fine-grained token (GitHub does not allow preselecting
+  permissions by URL; tick them per section 5)
 
-拿到令牌后粘贴回来 → **校验并保存**。保存前会先打 `GET /user` 校验，失败当场报错，不会存下坏凭据。
+Paste the token back → **Check and save**. It is validated against `GET /user`
+before being stored, so a broken credential is never saved.
 
-### 4.2 GitHub OAuth（设备码）
+### 4.2 GitHub OAuth (device flow)
 
-需要一个**你自己的 GitHub App**（OAuth App 的设备流需要 client secret，本插件不接受密钥输入，因此不支持）：
+Needs a **GitHub App of your own** (an OAuth App's device flow requires a client
+secret, which this plugin deliberately does not accept):
 
-1. <https://github.com/settings/apps/new> 新建 App
-2. **Repository permissions**：`Metadata: Read`（必选）+ `Contents: Read`；需要编辑/归档/删除再加 `Administration: Read and write`
-3. **Enable device flow** 勾上 → Save changes
-4. 复制 **Client ID** → 回到面板「GitHub OAuth」→ 填入并保存
-5. 点 **使用 GitHub 授权** → 面板显示短码 → 打开 <https://github.com/login/device> 输入 → 面板自动轮询完成
+1. Create an App at <https://github.com/settings/apps/new>
+2. **Repository permissions**: `Metadata: Read` (mandatory) + `Contents: Read`;
+   add `Administration: Read and write` if you want edit, archive and delete
+3. Tick **Enable device flow** → **Save changes**
+4. Copy the **Client ID** → panel → **GitHub OAuth** → paste and save
+5. Press **Authorize with GitHub** → a short code appears → open
+   <https://github.com/login/device>, enter it → the panel finishes the polling
 
-> 常见坑：GitHub App 的「授权用户」与「安装 App」是两件事。**没有安装到目标仓库时列表会是空的或 404**，去 App 设置页点 **Install App**。
+> Common trap: authorizing a user and installing the App are two different
+> things. **Without an installation on the target repositories the list is empty
+> or 404**; press **Install App** on the App's settings page.
 
-## 5. 最小权限
+## 5. Least privilege
 
-### classic PAT
+### Classic PAT
 
-| scope | 用于 | 是否必需 |
+| scope | Used for | Required |
 |---|---|---|
-| `read:user` | 显示登录名与头像 | 建议 |
-| `public_repo` | 只管理公开仓库 | 与 `repo` 二选一 |
-| `repo` | 私有仓库的列表/编辑/归档 | 管理私有仓库时必需 |
-| `delete_repo` | 删除仓库 | **仅在你需要删除时才勾** |
+| `read:user` | Showing the login and avatar | Recommended |
+| `public_repo` | Public repositories only | Either this or `repo` |
+| `repo` | Private repositories: list/edit/archive | Required for private repos |
+| `delete_repo` | Deleting a repository | **Only if you want deletion** |
 
-### fine-grained PAT
+### Fine-grained PAT
 
-| 权限 | 级别 | 用于 |
+| Permission | Level | Used for |
 |---|---|---|
-| Metadata | Read | 基线，创建令牌时自动授予 |
-| Contents | Read | 仓库详情与默认分支 |
-| Administration | Read and write | 编辑/改可见性/归档/**删除** |
+| Metadata | Read | Baseline, granted automatically |
+| Contents | Read | Repository details and default branch |
+| Administration | Read and write | Edit, visibility, archive, **delete** |
 
-### GitHub App（OAuth）
+### GitHub App (OAuth)
 
-权限在 App 侧配置，设备流无法临时申请更多；同上表。
+Permissions are configured on the App; the device flow cannot request more. Same
+table as above.
 
-> 插件**从不替你申请** `delete_repo` 等危险权限，也无法替你开启。
+> The plugin **never requests** dangerous scopes such as `delete_repo`, and
+> cannot enable them for you.
 
-## 6. Agent 访问权限
+## 6. Agent access
 
-安装后 Agent 会多一个工具 `github_repos`，但**默认四个开关全关**，调用会被明确拒绝。在面板「Agent（DSH）访问权限」里按需打开：访问（查看）、创建、修改（含归档）、删除。
+Installing adds a `github_repos` tool for the DSH agent, but **all four switches
+start off** and every call is refused. Enable what you need under **Agent (DSH)
+access** in the panel: access (view), create, edit (including archive and
+publish), delete.
 
-- 开关在 Host 侧每次调用前读取，**立即生效**，不需要重启。
-- 你自己的面板操作不受这些开关限制。
-- 删除需要「删除」开关 **且** 把仓库名原样回填确认，两次独立失误才会误删。
+- Switches are read on the Host before each call, so they take effect
+  **immediately** — no restart.
+- Your own actions in the panel are not limited by them.
+- Deleting needs the delete switch **and** the repository name echoed back as
+  confirmation; two independent mistakes would be required.
 
-## 7. 更新
+## 7. Update
 
 ```bash
 cd dsh-github-repos
 git pull
 ```
 
-然后在 **Plugins** 页把该行关掉再打开（或让 Agent 调 `plugin_manager` `set_plugin`，`enabled: true`）触发重载。客户端界面改动还需要**刷新一次页面**才会加载新代码。
+Then toggle the row off and on in **Plugins** (or have the agent call
+`plugin_manager` `set_plugin` with `enabled: true`) to reload. Client-side changes
+additionally need **one page refresh** to load the new code.
 
-## 8. 卸载
+## 8. Uninstall
 
-1. **Plugins** 页卸载该 bundle（或 `plugin_manager` `remove_bundle`）。
-2. 先在面板里点 **退出登录**，把 DSH 凭据库里的令牌记录清掉——卸载插件**不会**自动删除凭据记录。
+1. Uninstall the bundle from **Plugins** (or `plugin_manager` `remove_bundle`).
+2. Press **Sign out** in the panel first to clear the token records from the DSH
+   credential store — uninstalling the plugin does **not** delete them.
 
-## 9. 排错
+## 9. Troubleshooting
 
-| 现象 | 原因与处理 |
+| Symptom | Cause and fix |
 |---|---|
-| 面板内容超出屏幕、滚轮无效 | 刷新页面。若仍如此，把窗口高度/现象告诉维护者（滚动区依赖宿主给的高度） |
-| 保存令牌后停在连接页 | 已修复的旧缺陷（返回结构不一致）；`git pull` 后刷新 |
-| 列表为空 | fine-grained 令牌未授权该仓库，或 GitHub App 未安装 |
-| 删除报 403 | 缺 `delete_repo`（classic）或 `Administration: write`（fine-grained / App） |
-| 403 且提示 rate limit | GitHub API 限流，按提示的时间重试 |
-| 401 | 令牌失效/被撤销；面板会提示重新连接 |
-| 侧栏看不到入口 | 见第 3 节：检查 More 菜单与固定状态 |
+| Panel content runs off screen; wheel does nothing | Refresh the page. If it persists, report the window height — the scroll region depends on the box the host allocates |
+| Token saved but the panel stays on the connect screen | An old, fixed defect (mismatched response envelope); `git pull`, then refresh |
+| Empty repository list | The fine-grained token is not granted those repositories, or the GitHub App is not installed |
+| Delete answers 403 | Missing `delete_repo` (classic) or `Administration: write` (fine-grained / App) |
+| 403 mentioning the rate limit | GitHub throttling; retry at the stated time |
+| 401 | Token invalid or revoked; the panel asks you to reconnect |
+| No sidebar entry | See section 3 — check the More menu and the pinned state |
+| Quick install fails at `git ls-remote` | This machine cannot reach `github.com:443` over git's transport (a different stack from the browser); install from a local directory instead |
