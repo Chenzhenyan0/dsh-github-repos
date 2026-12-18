@@ -209,7 +209,7 @@ until you allow it. The panel shows four switches under **Agent (DSH) access**:
 |---|---|---|
 | Allow access | List, search and read repositories | `list`, `get` |
 | Allow creating | Create a repository | `create` |
-| Allow editing | Edit description/homepage/visibility, archive, unarchive | `update`, `archive`, `unarchive` |
+| Allow editing | Edit description/homepage/visibility, archive, unarchive, publish a local directory as one commit | `update`, `archive`, `unarchive`, `publish` |
 | Allow deleting | Delete a repository | `delete` |
 
 What follows from that design:
@@ -226,6 +226,12 @@ What follows from that design:
 - Turning a switch off does not remove the tool from the agent's list; it changes
   the answer the tool gives. That keeps the model from concluding the capability
   vanished and looking for another route.
+- `publish` writes repository contents through the GitHub **Git Data API**
+  (blob → tree → commit → ref), so it works even where no usable Git client
+  exists. It reads text files from a directory the caller names, skips binaries,
+  `.git` and `node_modules`, and makes one commit. An empty repository is
+  initialized through the Contents API first, because the Git Data API refuses to
+  create blobs in a repository with no commits.
 
 ## Security notes
 
