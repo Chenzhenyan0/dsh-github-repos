@@ -1,0 +1,39 @@
+name: check
+
+# No installs and no lockfile: this bundle has no dependencies, so the whole
+# check is Node's own parser plus the manifest validator.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Syntax check every module
+        run: |
+          set -e
+          for file in index.js client.js src/host/*.js scripts/*.mjs; do
+            node --check "$file"
+            echo "ok $file"
+          done
+
+      - name: Validate manifest, patch, locales, icon and sources
+        run: node scripts/validate.mjs
+
+      - name: Fail on committed credentials
+        run: |
+          if grep -rEn 'gh[pousr]_[A-Za-z0-9]{16,}|github_pat_[A-Za-z0-9_]{20,}' \
+               --include='*.js' --include='*.mjs' --include='*.json' --include='*.md' . ; then
+            echo '::error::a GitHub token pattern is committed'
+            exit 1
+          fi
+          echo 'no token patterns found'

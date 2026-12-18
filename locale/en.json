@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "GitHub repositories",
+    "description": "Manage your own GitHub repositories from the sidebar: connect with an OAuth device flow or a personal access token, then browse, search, create, edit, archive and delete repositories. Tokens are kept in the DSH credential store and are never displayed."
+  }
+}

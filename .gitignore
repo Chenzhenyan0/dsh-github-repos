@@ -1,0 +1,17 @@
+# Dependencies are never installed for this bundle; keep the directory clean if
+# someone runs npm/pnpm inside it by mistake.
+node_modules/
+pnpm-lock.yaml
+package-lock.json
+yarn.lock
+
+# Editor and OS noise
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.log
+
+# Local scratch
+*.bak
+*.bak-*

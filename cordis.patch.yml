@@ -1,0 +1,3 @@
+- insert:
+    - id: github-repos
+      name: '@local/github-repos'

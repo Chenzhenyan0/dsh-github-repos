@@ -1,0 +1,1553 @@
+/**
+ * Client half of the github-repos bundle.
+ *
+ * A hand-written ModuleLoader module: no build step, and the only runtime
+ * dependency is the `react` the shell already provides.
+ *
+ * It contributes two things:
+ *  - a global sidebar row (`sidebar.panellist`), whose id is the panel key;
+ *  - the panel itself in the layout's keyed `main` slot.
+ *
+ * All data comes from the plugin's own same-origin route
+ * `POST /api/github-repos/rpc`, which is served by the same Host process. No
+ * token is ever sent to this module.
+ */
+window.__ModuleLoader__.load({
+  id: '@local/github-repos',
+  factory(require) {
+    const React = require('react')
+    const h = React.createElement
+    const { useCallback, useEffect, useMemo, useRef, useState } = React
+
+    const NS = 'github-repos'
+    const PANEL_ID = 'github-repos'
+    const API_PATH = '/api/github-repos/rpc'
+
+    // ------------------------------------------------------------------ i18n
+
+    /** Bilingual dictionary; the locale service requires zh and en together. */
+    const zh = {
+      'entry.label': 'GitHub 仓库',
+      'page.title': 'GitHub 仓库',
+      'page.intro': '查看并管理本人的 GitHub 仓库。令牌只保存在 DSH 凭据存储中，界面不会明文回显。',
+      'state.loading': '正在加载…',
+      'state.retry': '重试',
+      'connect.title': '连接 GitHub',
+      'connect.intro': '任选一种方式接入。令牌在保存前会先调用 GitHub 校验。',
+      'connect.method.pat': '个人访问令牌',
+      'connect.method.oauth': 'GitHub OAuth',
+      'connect.pat.label': '访问令牌',
+      'connect.pat.placeholder': 'ghp_… 或 github_pat_…',
+      'connect.pat.hint': '支持 classic PAT 与 fine-grained PAT。粘贴后先校验再保存。',
+      'connect.pat.submit': '校验并保存',
+      'connect.pat.checking': '正在校验…',
+      'connect.apply.title': '还没有令牌？一键去 GitHub 申请',
+      'connect.apply.classicFull': 'classic · repo + read:user',
+      'connect.apply.classicPublic': 'classic · 仅公开仓库',
+      'connect.apply.fineGrained': 'fine-grained',
+      'connect.apply.hint': '上面的链接已按本插件需求预选权限，新标签页创建后复制回来粘贴即可。删除仓库需额外勾选 delete_repo（classic）或 Administration 写权限（fine-grained），本插件不会替你申请。',
+      'connect.oauth.clientId': 'GitHub App client id',
+      'connect.oauth.clientIdHint': '在 GitHub App 设置里启用 device flow 后，把 Client ID 填到这里。',
+      'connect.oauth.saveClientId': '保存 client id',
+      'connect.oauth.authorize': '使用 GitHub 授权',
+      'connect.oauth.code': '在 GitHub 输入此代码：',
+      'connect.oauth.open': '打开 GitHub 设备授权页',
+      'connect.oauth.waiting': '等待授权…',
+      'connect.oauth.cancel': '取消',
+      'connect.oauth.notReady': '需要先配置 GitHub App client id 才能使用 OAuth。',
+      'account.connected': '已连接',
+      'account.refresh': '刷新',
+      'account.credentials': '凭据',
+      'account.signOut': '退出登录',
+      'account.use': '切换到此凭据',
+      'account.remove': '移除',
+      'account.active': '当前使用',
+      'account.scopes': '权限',
+      'account.noScopes': 'fine-grained 令牌不公布 scope 列表',
+      'account.tokenType': '类型',
+      'account.validated': '最近校验',
+      'agent.title': 'Agent（DSH）访问权限',
+      'agent.intro': '控制 DSH 里的 Agent 能通过本插件做什么。默认全部关闭，开关立即生效、无需重启；你自己在面板里的操作不受这些开关限制。',
+      'agent.read': '允许访问（查看仓库与详情）',
+      'agent.readDesc': '列出、搜索、读取仓库信息。',
+      'agent.create': '允许创建仓库',
+      'agent.createDesc': '新建仓库，可设置私有与初始化 README。',
+      'agent.update': '允许修改仓库',
+      'agent.updateDesc': '编辑描述 / 主页 / 可见性，归档与取消归档。',
+      'agent.delete': '允许删除仓库',
+      'agent.deleteDesc': '删除仓库，不可撤销；执行时仍需重复仓库名确认。',
+      'repo.search': '搜索仓库',
+      'repo.searchPlaceholder': '名称或描述…',
+      'repo.sort': '排序',
+      'repo.sort.updated': '最近更新',
+      'repo.sort.pushed': '最近推送',
+      'repo.sort.created': '创建时间',
+      'repo.sort.name': '名称',
+      'repo.sortAsc': '升序',
+      'repo.sortDesc': '降序',
+      'repo.includeForks': '包含 fork',
+      'repo.loadMore': '加载更多',
+      'repo.new': '新建仓库',
+      'repo.empty': '没有匹配的仓库。',
+      'repo.emptyAll': '这个账号下还没有仓库。',
+      'repo.loaded': '已加载 {n} 个',
+      'repo.total': '共 {n} 个',
+      'repo.private': '私有',
+      'repo.public': '公开',
+      'repo.internal': '内部',
+      'repo.archived': '已归档',
+      'repo.fork': 'Fork',
+      'repo.detail': '详情',
+      'repo.hideDetail': '收起',
+      'repo.open': '在 GitHub 打开',
+      'repo.edit': '编辑',
+      'repo.archive': '归档',
+      'repo.unarchive': '取消归档',
+      'repo.delete': '删除',
+      'repo.issues': 'Issues',
+      'repo.pulls': 'Pull requests',
+      'repo.branch': '默认分支',
+      'repo.language': '语言',
+      'repo.stars': 'Star',
+      'repo.forks': 'Fork',
+      'repo.updated': '更新于',
+      'repo.created': '创建于',
+      'repo.homepage': '主页',
+      'repo.description': '描述',
+      'repo.noDescription': '暂无描述',
+      'form.createTitle': '新建仓库',
+      'form.editTitle': '编辑仓库',
+      'form.name': '名称',
+      'form.nameHint': '只允许字母、数字、点和下划线。',
+      'form.description': '描述',
+      'form.homepage': '主页',
+      'form.private': '设为私有仓库',
+      'form.autoInit': '初始化一个 README',
+      'form.save': '保存',
+      'form.saving': '保存中…',
+      'form.cancel': '取消',
+      'form.create': '创建',
+      'delete.title': '删除仓库',
+      'delete.warning': '此操作不可撤销，仓库及其全部内容会从 GitHub 删除。',
+      'delete.prompt': '请输入仓库名 {name} 以确认：',
+      'delete.confirm': '永久删除',
+      'delete.deleting': '删除中…',
+      'delete.permission': '需要 delete_repo（classic）或 Administration 写权限（fine-grained / GitHub App），否则 GitHub 会拒绝。',
+      'vis.change': '可见性',
+      'error.title': '操作失败',
+      'error.unauthorized': '令牌已失效或被撤销，请重新连接。',
+      'error.rateLimited': '已触发 GitHub 限流，稍后再试。',
+      'error.forbidden': '权限不足，或令牌缺少所需 scope。',
+      'error.notFound': '找不到该仓库，或令牌无权访问。',
+      'error.network': '无法连接 GitHub，请检查网络。',
+      'error.timeout': '请求超时。',
+      'ok.saved': '已保存',
+      'ok.created': '仓库已创建',
+      'ok.deleted': '仓库已删除',
+      'ok.archived': '仓库已归档',
+      'ok.unarchived': '已取消归档',
+    }
+    const en = {
+      'entry.label': 'GitHub repos',
+      'page.title': 'GitHub repositories',
+      'page.intro': 'Browse and manage your own GitHub repositories. Tokens stay in the DSH credential store and are never shown.',
+      'state.loading': 'Loading…',
+      'state.retry': 'Retry',
+      'connect.title': 'Connect GitHub',
+      'connect.intro': 'Pick either method. A token is validated against GitHub before it is saved.',
+      'connect.method.pat': 'Personal access token',
+      'connect.method.oauth': 'GitHub OAuth',
+      'connect.pat.label': 'Access token',
+      'connect.pat.placeholder': 'ghp_… or github_pat_…',
+      'connect.pat.hint': 'Classic and fine-grained tokens are both supported. Validated before saving.',
+      'connect.pat.submit': 'Check and save',
+      'connect.pat.checking': 'Checking…',
+      'connect.apply.title': 'No token yet? Create one on GitHub',
+      'connect.apply.classicFull': 'classic · repo + read:user',
+      'connect.apply.classicPublic': 'classic · public repos only',
+      'connect.apply.fineGrained': 'fine-grained',
+      'connect.apply.hint': 'These links preselect the permissions this plugin needs; create the token in the new tab, then paste it back here. Deleting a repository additionally needs delete_repo (classic) or Administration write (fine-grained) — the plugin never asks for that for you.',
+      'connect.oauth.clientId': 'GitHub App client id',
+      'connect.oauth.clientIdHint': 'Enable device flow in your GitHub App settings, then paste its Client ID here.',
+      'connect.oauth.saveClientId': 'Save client id',
+      'connect.oauth.authorize': 'Authorize with GitHub',
+      'connect.oauth.code': 'Enter this code on GitHub:',
+      'connect.oauth.open': 'Open the GitHub device page',
+      'connect.oauth.waiting': 'Waiting for authorization…',
+      'connect.oauth.cancel': 'Cancel',
+      'connect.oauth.notReady': 'Set a GitHub App client id before using OAuth.',
+      'account.connected': 'Connected',
+      'account.refresh': 'Refresh',
+      'account.credentials': 'Credentials',
+      'account.signOut': 'Sign out',
+      'account.use': 'Use this credential',
+      'account.remove': 'Remove',
+      'account.active': 'In use',
+      'account.scopes': 'Scopes',
+      'account.noScopes': 'Fine-grained tokens report no scope list',
+      'account.tokenType': 'Type',
+      'account.validated': 'Last validated',
+      'agent.title': 'Agent (DSH) access',
+      'agent.intro': 'Controls what the DSH agent may do through this plugin. Everything is off by default; switches apply immediately without a restart, and your own actions in the panel are unaffected.',
+      'agent.read': 'Allow access (view repositories and details)',
+      'agent.readDesc': 'List, search and read repository information.',
+      'agent.create': 'Allow creating repositories',
+      'agent.createDesc': 'Create a repository, optionally private and with a README.',
+      'agent.update': 'Allow editing repositories',
+      'agent.updateDesc': 'Edit description / homepage / visibility, archive and unarchive.',
+      'agent.delete': 'Allow deleting repositories',
+      'agent.deleteDesc': 'Delete a repository. Irreversible; the exact name must still be repeated as confirmation.',
+      'repo.search': 'Search repositories',
+      'repo.searchPlaceholder': 'Name or description…',
+      'repo.sort': 'Sort',
+      'repo.sort.updated': 'Recently updated',
+      'repo.sort.pushed': 'Recently pushed',
+      'repo.sort.created': 'Created',
+      'repo.sort.name': 'Name',
+      'repo.sortAsc': 'Ascending',
+      'repo.sortDesc': 'Descending',
+      'repo.includeForks': 'Include forks',
+      'repo.loadMore': 'Load more',
+      'repo.new': 'New repository',
+      'repo.empty': 'No repository matches.',
+      'repo.emptyAll': 'This account has no repositories yet.',
+      'repo.loaded': '{n} loaded',
+      'repo.total': '{n} total',
+      'repo.private': 'Private',
+      'repo.public': 'Public',
+      'repo.internal': 'Internal',
+      'repo.archived': 'Archived',
+      'repo.fork': 'Fork',
+      'repo.detail': 'Details',
+      'repo.hideDetail': 'Hide',
+      'repo.open': 'Open on GitHub',
+      'repo.edit': 'Edit',
+      'repo.archive': 'Archive',
+      'repo.unarchive': 'Unarchive',
+      'repo.delete': 'Delete',
+      'repo.issues': 'Issues',
+      'repo.pulls': 'Pull requests',
+      'repo.branch': 'Default branch',
+      'repo.language': 'Language',
+      'repo.stars': 'Stars',
+      'repo.forks': 'Forks',
+      'repo.updated': 'Updated',
+      'repo.created': 'Created',
+      'repo.homepage': 'Homepage',
+      'repo.description': 'Description',
+      'repo.noDescription': 'No description',
+      'form.createTitle': 'New repository',
+      'form.editTitle': 'Edit repository',
+      'form.name': 'Name',
+      'form.nameHint': 'Letters, digits, dots and underscores only.',
+      'form.description': 'Description',
+      'form.homepage': 'Homepage',
+      'form.private': 'Make this repository private',
+      'form.autoInit': 'Initialize with a README',
+      'form.save': 'Save',
+      'form.saving': 'Saving…',
+      'form.cancel': 'Cancel',
+      'form.create': 'Create',
+      'delete.title': 'Delete repository',
+      'delete.warning': 'This cannot be undone: the repository and everything in it is removed from GitHub.',
+      'delete.prompt': 'Type {name} to confirm:',
+      'delete.confirm': 'Delete permanently',
+      'delete.deleting': 'Deleting…',
+      'delete.permission': 'Needs delete_repo (classic) or Administration write (fine-grained / GitHub App), or GitHub refuses.',
+      'vis.change': 'Visibility',
+      'error.title': 'Something went wrong',
+      'error.unauthorized': 'The credential was rejected or revoked. Connect again.',
+      'error.rateLimited': 'GitHub rate limit reached. Try again later.',
+      'error.forbidden': 'Not allowed, or the token lacks a required scope.',
+      'error.notFound': 'Not found, or the token has no access.',
+      'error.network': 'Cannot reach GitHub. Check the network.',
+      'error.timeout': 'The request timed out.',
+      'ok.saved': 'Saved',
+      'ok.created': 'Repository created',
+      'ok.deleted': 'Repository deleted',
+      'ok.archived': 'Repository archived',
+      'ok.unarchived': 'Repository unarchived',
+    }
+
+    // ------------------------------------------------------------------- css
+
+    /**
+     * Every colour is a host theme token, so the panel follows the active scheme
+     * without a light/dark branch. Class names carry a `gh-` prefix because this
+     * stylesheet is global once injected.
+     */
+    const CSS = `
+.gh-page { position: relative; display: flex; flex-direction: column;
+  height: 100%; flex: 1 1 auto; min-height: 0; box-sizing: border-box;
+  overflow: hidden;
+  color: var(--dsw-alias-label-primary); font-size: 14px; line-height: 20px; }
+/* The scroll region. The centre column clips its content and never scrolls
+   (AppFrame .centerCol is overflow:hidden), so the entry owns the scrolling —
+   the same split the Plugin Manager page uses with .page / .pageBody. */
+.gh-scroll { flex: 1 1 auto; min-height: 0; box-sizing: border-box;
+  display: flex; flex-direction: column; gap: 16px;
+  padding: 28px clamp(24px, 4vw, 48px) 48px;
+  overflow-y: auto; overflow-x: hidden; }
+/* Content keeps its natural height and overflows the scroller instead of being
+   compressed to fit it. */
+.gh-scroll > * { flex: 0 0 auto; }
+.gh-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.gh-headText { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.gh-title { margin: 0; font-size: 20px; font-weight: 500; line-height: 28px; }
+.gh-intro { margin: 0; font-size: 13px; line-height: 20px; color: var(--dsw-alias-label-secondary); max-width: 62ch; }
+.gh-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+.gh-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  height: 32px; padding: 0 12px; border: 0.5px solid transparent; border-radius: var(--dsw-radius-md);
+  background: transparent; color: var(--dsw-alias-label-primary); font: inherit; font-size: 13px;
+  cursor: pointer; white-space: nowrap; }
+.gh-btn:focus-visible { outline: var(--dsw-focus-ring-width, 2px) solid var(--dsw-alias-state-business-primary); outline-offset: 2px; }
+.gh-btn[disabled] { opacity: 0.55; cursor: default; }
+.gh-btn-primary { background: var(--dsw-alias-button-primary-fill); color: var(--dsw-alias-label-primary-foreground); }
+.gh-btn-outline { border-color: var(--dsw-alias-border-l4); background: var(--dsw-alias-bg-layer-1); }
+.gh-btn-ghost { color: var(--dsw-alias-label-secondary); }
+.gh-btn-sm { height: 26px; padding: 0 8px; font-size: 12px; border-radius: var(--dsw-radius-sm); }
+.gh-btn-danger { background: var(--dsw-alias-state-error-primary); color: var(--dsw-alias-label-primary-foreground); }
+.gh-btn-dangerOutline { border-color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 45%, transparent);
+  color: var(--dsw-alias-state-error-primary); }
+@media (hover: hover) {
+  .gh-btn-ghost:hover, .gh-btn-outline:hover { background: var(--dsw-alias-interactive-bg-hover); }
+  .gh-btn-primary:hover { background: var(--dsw-alias-button-primary-hover); }
+  .gh-btn-danger:hover { background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 86%, black); }
+  .gh-btn-dangerOutline:hover { background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 10%, transparent); }
+  .gh-row:hover { background: var(--dsw-alias-card-fill-hover, var(--dsw-alias-interactive-bg-hover)); }
+}
+
+.gh-card { border: 0.5px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-xl);
+  background: var(--dsw-alias-bg-layer-1); }
+.gh-card-pad { padding: 16px; }
+.gh-toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 12px 16px; }
+.gh-toolbar-grow { flex: 1 1 240px; min-width: 180px; }
+
+.gh-input { height: 32px; min-width: 0; padding: 0 10px; box-sizing: border-box;
+  border: 0.5px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-md);
+  background: var(--dsw-alias-bg-layer-3); color: var(--dsw-alias-label-primary);
+  font: inherit; font-size: 13px; }
+.gh-input:focus-visible { outline: none; border-color: var(--dsw-alias-state-business-primary);
+  box-shadow: 0 0 0 1px var(--dsw-alias-state-business-primary); }
+.gh-input[aria-invalid='true'] { border-color: var(--dsw-alias-state-error-primary); }
+.gh-textarea { min-height: 64px; padding: 8px 10px; resize: vertical; line-height: 18px; height: auto; }
+.gh-select { height: 32px; padding: 0 8px; border: 0.5px solid var(--dsw-alias-border-l4);
+  border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-layer-3);
+  color: var(--dsw-alias-label-primary); font: inherit; font-size: 13px; }
+.gh-field { display: flex; flex-direction: column; gap: 6px; }
+.gh-fieldHead { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.gh-label { font-size: 13px; font-weight: 500; color: var(--dsw-alias-label-primary); }
+.gh-hint { margin: 0; font-size: 12px; line-height: 16px; color: var(--dsw-alias-label-tertiary); }
+.gh-rowCtl { display: flex; align-items: center; gap: 8px; }
+.gh-switch { position: relative; flex: 0 0 auto; width: 36px; height: 20px; padding: 2px;
+  border: 0; border-radius: 999px; background: var(--dsw-alias-border-l3); cursor: pointer;
+  transition: background var(--ds-transition-duration-fast, 0.1s) ease; }
+.gh-switch[aria-checked='true'] { background: var(--dsw-alias-brand-primary); }
+.gh-switchThumb { display: block; width: 16px; height: 16px; border-radius: 50%;
+  background: var(--dsw-alias-label-primary-foreground); transition: transform var(--ds-transition-duration-fast, 0.1s) ease; }
+.gh-switch[aria-checked='true'] .gh-switchThumb { transform: translateX(16px); }
+.gh-switch:focus-visible { outline: var(--dsw-focus-ring-width, 2px) solid var(--dsw-alias-state-business-primary); outline-offset: 2px; }
+
+.gh-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.gh-list > li + li { border-top: 0.5px solid var(--dsw-alias-border-l1); }
+.gh-row { display: flex; align-items: flex-start; gap: 12px; padding: 12px 16px; }
+.gh-rowMain { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1; }
+.gh-rowTop { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.gh-repoName { font-size: 14px; font-weight: 500; line-height: 20px; color: var(--dsw-alias-label-primary);
+  text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.gh-repoName:hover { text-decoration: underline; }
+.gh-desc { font-size: 13px; line-height: 18px; color: var(--dsw-alias-label-tertiary);
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.gh-meta { display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  font-size: 12px; line-height: 16px; color: var(--dsw-alias-label-tertiary); }
+.gh-metaItem { display: inline-flex; align-items: center; gap: 4px; }
+.gh-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--dsw-alias-brand-primary); flex: 0 0 auto; }
+.gh-badge { display: inline-flex; align-items: center; height: 18px; padding: 0 6px;
+  border-radius: var(--dsw-radius-xs); font-size: 11px; line-height: 1;
+  border: 0.5px solid var(--dsw-alias-border-l3); color: var(--dsw-alias-label-secondary);
+  background: var(--dsw-alias-bg-layer-2); white-space: nowrap; }
+.gh-badge-private { color: var(--dsw-alias-state-warn-primary);
+  border-color: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 40%, transparent); }
+.gh-badge-archived { color: var(--dsw-alias-label-tertiary); }
+
+.gh-detail { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px 20px;
+  padding: 4px 16px 16px 40px; }
+.gh-detailItem { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.gh-detailKey { font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em;
+  color: var(--dsw-alias-label-tertiary); }
+.gh-detailValue { font-size: 13px; color: var(--dsw-alias-label-primary); word-break: break-word; }
+
+.gh-banner { display: flex; align-items: flex-start; gap: 8px; padding: 10px 14px;
+  border-radius: var(--dsw-radius-md); border: 0.5px solid var(--dsw-alias-state-error-primary);
+  background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 8%, transparent);
+  color: var(--dsw-alias-label-primary); font-size: 13px; line-height: 18px; }
+.gh-note { padding: 10px 14px; border-radius: var(--dsw-radius-md);
+  border: 0.5px solid var(--dsw-alias-border-l2); background: var(--dsw-alias-bg-layer-2);
+  color: var(--dsw-alias-label-secondary); font-size: 13px; line-height: 18px; }
+.gh-empty { padding: 32px 16px; text-align: center; color: var(--dsw-alias-label-tertiary); font-size: 13px; }
+.gh-spinner { width: 14px; height: 14px; border-radius: 50%; flex: 0 0 auto;
+  border: 2px solid var(--dsw-alias-border-l3); border-top-color: var(--dsw-alias-brand-primary);
+  animation: gh-spin 0.7s linear infinite; }
+@keyframes gh-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .gh-spinner { animation-duration: 2.4s; } }
+
+/* Fixed, not absolute: the panel is now its own scroll container, so a dialog
+   anchored inside it would scroll away from the user. */
+.gh-modalLayer { position: fixed; inset: 0; z-index: 200; display: flex; align-items: flex-start;
+  justify-content: center; padding: 48px 16px; overflow-y: auto; }
+.gh-modalMask { position: absolute; inset: 0; background: var(--dsw-alias-bg-mask-1);
+  border: 0; padding: 0; cursor: default; }
+.gh-dialog { position: relative; width: min(460px, 100%); display: flex; flex-direction: column;
+  gap: 16px; padding: 20px 20px 18px; border-radius: var(--dsw-radius-panel);
+  background: var(--dsw-alias-bg-layer-2); box-shadow: var(--dsw-elevation-prominent); }
+.gh-dialogTitle { margin: 0; font-size: 16px; font-weight: 500; line-height: 24px; }
+.gh-dialogFoot { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+.gh-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px;
+  letter-spacing: 0.06em; padding: 6px 10px; border-radius: var(--dsw-radius-sm);
+  background: var(--dsw-alias-bg-layer-3); border: 0.5px solid var(--dsw-alias-border-l2);
+  display: inline-block; }
+
+.gh-quick { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px;
+  border-radius: var(--dsw-radius-md); border: 0.5px solid var(--dsw-alias-border-l2);
+  background: var(--dsw-alias-bg-layer-2); }
+.gh-quickLinks { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.gh-applyLink { text-decoration: none; }
+@media (hover: hover) { .gh-applyLink:hover { background: var(--dsw-alias-interactive-bg-hover); } }
+
+.gh-tabs { display: inline-flex; padding: 2px; gap: 2px; border-radius: var(--dsw-radius-md);
+  background: var(--dsw-alias-bg-layer-2); border: 0.5px solid var(--dsw-alias-border-l2); }
+.gh-tab { height: 28px; padding: 0 12px; border: 0; border-radius: var(--dsw-radius-sm);
+  background: transparent; color: var(--dsw-alias-label-secondary); font: inherit; font-size: 13px; cursor: pointer; }
+.gh-tab[aria-selected='true'] { background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-primary);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--dsw-alias-label-primary) 12%, transparent); }
+.gh-tab:focus-visible { outline: var(--dsw-focus-ring-width, 2px) solid var(--dsw-alias-state-business-primary); outline-offset: 1px; }
+
+.gh-creds { display: flex; flex-direction: column; gap: 8px; }
+.gh-agentRows { display: flex; flex-direction: column; }
+.gh-agentRow { display: flex; align-items: center; gap: 12px; padding: 10px 0; }
+.gh-agentRow + .gh-agentRow { border-top: 0.5px solid var(--dsw-alias-border-l1); }
+.gh-cred { display: flex; align-items: center; gap: 10px; padding: 8px 10px;
+  border-radius: var(--dsw-radius-md); border: 0.5px solid var(--dsw-alias-border-l2);
+  background: var(--dsw-alias-bg-layer-1); }
+.gh-credMain { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.gh-credName { font-size: 13px; font-weight: 500; }
+.gh-credMeta { font-size: 12px; color: var(--dsw-alias-label-tertiary); word-break: break-all; }
+.gh-avatar { width: 28px; height: 28px; border-radius: 50%; flex: 0 0 auto;
+  border: 0.5px solid var(--dsw-alias-border-l2); background: var(--dsw-alias-bg-layer-3); }
+.gh-stack { display: flex; flex-direction: column; gap: 12px; }
+@media (pointer: coarse) { .gh-input, .gh-select { font-size: 16px; } }
+`
+
+    /**
+     * Inject the stylesheet, and keep it current across a client reload.
+     *
+     * The id guard alone is not enough: when this module is re-evaluated without
+     * a full page reload, the tag from the previous instance is still in the
+     * head, so an id-only check would leave the stale stylesheet in place and
+     * every later CSS fix would silently never appear.
+     */
+    const STYLE_ID = 'github-repos/panel.css'
+    function injectStyles(doc) {
+      if (!doc) return
+      const existing = doc.getElementById(STYLE_ID)
+      if (existing) {
+        if (existing.textContent !== CSS) existing.textContent = CSS
+        return
+      }
+      const style = doc.createElement('style')
+      style.id = STYLE_ID
+      style.textContent = CSS
+      doc.head.appendChild(style)
+    }
+
+    /**
+     * Size the panel to the box its host actually gives it.
+     *
+     * The centre column clips its content and does not scroll, so a slot entry
+     * has to be exactly the height of that box and scroll inside it. A
+     * percentage height only resolves when every ancestor has a definite
+     * height, which a slot entry cannot assume, so measure the nearest clipping
+     * ancestor instead and fall back to it on every resize.
+     */
+    function useFillHeight(ref) {
+      useEffect(() => {
+        const el = ref.current
+        if (!el || typeof ResizeObserver === 'undefined') return undefined
+        let clip = null
+        let node = el.parentElement
+        while (node && node !== document.body) {
+          if (getComputedStyle(node).overflowY !== 'visible') {
+            clip = node
+            break
+          }
+          node = node.parentElement
+        }
+        const target = clip ?? document.documentElement
+        const apply = () => {
+          const height = target.clientHeight
+          if (height > 0 && Math.abs(el.clientHeight - height) > 1) {
+            el.style.height = `${height}px`
+          }
+        }
+        apply()
+        const observer = new ResizeObserver(apply)
+        observer.observe(target)
+        return () => {
+          observer.disconnect()
+          el.style.height = ''
+        }
+      }, [ref])
+    }
+
+    /**
+     * Panel shell.
+     *
+     * The root fills the clipped column and the inner element owns the scroll
+     * region, mirroring the host's own management page. Overlays stay inside the
+     * root but are positioned fixed, so they never move with the page scroll.
+     */
+    function PageFrame({ children }) {
+      const ref = useRef(null)
+      useFillHeight(ref)
+      return h('div', { className: 'gh-page', ref },
+        h('div', { className: 'gh-scroll' }, ...(Array.isArray(children) ? children : [children])))
+    }
+
+    // ------------------------------------------------------------------- api
+
+    /**
+     * Resolve the plugin route against the document base so a deployment behind
+     * a path prefix still reaches the Host.
+     */
+    function apiUrl() {
+      try {
+        return new URL(API_PATH.slice(1), document.baseURI).href
+      } catch {
+        return API_PATH
+      }
+    }
+
+    /** A failure the panel can render; `kind` decides which hint is shown. */
+    class ApiError extends Error {
+      constructor(message, kind) {
+        super(message)
+        this.name = 'ApiError'
+        this.kind = kind ?? 'error'
+      }
+    }
+
+    /**
+     * Call one Host action.
+     * The body is JSON and only the parsed envelope crosses back; a protocol
+     * error is turned into an ApiError rather than surfacing a raw TypeError.
+     */
+    async function call(action, payload, signal) {
+      let response
+      try {
+        response = await fetch(apiUrl(), {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ action, payload: payload ?? {} }),
+          signal,
+        })
+      } catch (error) {
+        if (error?.name === 'AbortError') throw error
+        throw new ApiError('Cannot reach the plugin Host API.', 'network')
+      }
+      let body = null
+      try {
+        body = await response.json()
+      } catch {
+        // The WebServer answers an unauthenticated Peer before the handler runs,
+        // with a plain-text status instead of this plugin's JSON envelope.
+        if (response.status === 401) {
+          throw new ApiError('DSH refused this panel\'s request (401): the page is not authenticated as the owner.', 'unauthorized')
+        }
+        if (response.status === 403) {
+          throw new ApiError('DSH refused this request (403).', 'forbidden')
+        }
+        throw new ApiError(`The plugin Host answered ${response.status} without JSON.`, 'internal')
+      }
+      if (!body || body.ok !== true) {
+        const detail = body?.error ?? {}
+        throw new ApiError(detail.message ?? `Request failed (${response.status}).`, detail.kind ?? 'error')
+      }
+      return body.value
+    }
+
+    // --------------------------------------------------------------- helpers
+
+    /**
+     * Deep link to GitHub's own token-creation page.
+     *
+     * Both pages accept query parameters, so the link can preselect exactly the
+     * scopes this plugin needs instead of making the user re-derive them from the
+     * README. Fine-grained tokens cannot prefill permissions by URL, so that link
+     * only carries the name and description.
+     * @param {'classic'|'public'|'fine'} kind
+     */
+    function tokenApplyUrl(kind) {
+      const description = 'Used by the DSH GitHub repositories panel'
+      if (kind === 'fine') {
+        const params = new URLSearchParams({ name: 'DSH GitHub repositories', description })
+        return `https://github.com/settings/personal-access-tokens/new?${params}`
+      }
+      // `public` is the least-privilege variant for accounts that only work with
+      // public repositories; `repo` is needed to see and edit private ones.
+      const scopes = kind === 'public' ? 'public_repo,read:user' : 'repo,read:user'
+      const params = new URLSearchParams({ scopes, description })
+      return `https://github.com/settings/tokens/new?${params}`
+    }
+
+    /** Quick-apply block: straight to GitHub with the right scopes preselected. */
+    function QuickApply({ t, compact }) {
+      const link = (kind, label) => h('a', {
+        className: 'gh-btn gh-btn-outline gh-btn-sm gh-applyLink',
+        href: tokenApplyUrl(kind),
+        target: '_blank',
+        rel: 'noreferrer noopener',
+      }, label)
+      return h('div', { className: 'gh-quick' },
+        h('span', { className: 'gh-label' }, t('connect.apply.title')),
+        h('div', { className: 'gh-quickLinks' },
+          link('classic', t('connect.apply.classicFull')),
+          link('public', t('connect.apply.classicPublic')),
+          link('fine', t('connect.apply.fineGrained'))),
+        compact ? null : h('p', { className: 'gh-hint' }, t('connect.apply.hint')))
+    }
+
+    function formatDate(value) {
+      if (!value) return '—'
+      const parsed = new Date(value)
+      if (Number.isNaN(parsed.getTime())) return '—'
+      return parsed.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
+    }
+
+    /** Translate a Host failure kind into the guidance the panel shows. */
+    function hintFor(error, t) {
+      switch (error?.kind) {
+        case 'unauthorized':
+        case 'credential-store':
+          return t('error.unauthorized')
+        case 'rate-limited':
+          return t('error.rateLimited')
+        case 'forbidden':
+          return t('error.forbidden')
+        case 'not-found':
+          return t('error.notFound')
+        case 'network':
+          return t('error.network')
+        case 'timeout':
+          return t('error.timeout')
+        default:
+          return undefined
+      }
+    }
+
+    // ------------------------------------------------------------ components
+
+    /** Sidebar row glyph: a branch graph, drawn at the size the shell asks for. */
+    function Icon({ size = 16, active = false }) {
+      const stroke = active ? 'var(--dsw-alias-brand-primary)' : 'var(--dsw-alias-label-secondary)'
+      return h('svg', {
+        width: size, height: size, viewBox: '0 0 36 36', 'aria-hidden': true,
+        style: { display: 'block' },
+      },
+      h('g', { fill: 'none', stroke, 'stroke-width': 3.4, 'stroke-linecap': 'round' },
+        h('path', { d: 'M12 11.5v13' }),
+        h('path', { d: 'M12 20c0-2.6 2.2-3.2 4.4-3.2h5.1' })),
+      h('g', { fill: stroke },
+        h('circle', { cx: 12, cy: 10.5, r: 3.4 }),
+        h('circle', { cx: 12, cy: 26, r: 3.4 }),
+        h('circle', { cx: 25.2, cy: 16.8, r: 3.4 })))
+    }
+
+    function Button({ variant = 'ghost', size, danger, children, ...rest }) {
+      const classes = ['gh-btn']
+      if (variant === 'primary') classes.push('gh-btn-primary')
+      else if (variant === 'outline') classes.push('gh-btn-outline')
+      else if (variant === 'ghost') classes.push('gh-btn-ghost')
+      if (size === 'sm') classes.push('gh-btn-sm')
+      if (danger) classes.push(variant === 'primary' ? 'gh-btn-danger' : 'gh-btn-dangerOutline')
+      return h('button', { type: 'button', className: classes.join(' '), ...rest }, children)
+    }
+
+    /** Accessible switch mirroring the shell's control. */
+    function Switch({ checked, label, onChange, disabled }) {
+      return h('button', {
+        type: 'button', role: 'switch', 'aria-checked': checked ? 'true' : 'false',
+        'aria-label': label, disabled, className: 'gh-switch', onClick: () => onChange(!checked),
+      }, h('span', { className: 'gh-switchThumb' }))
+    }
+
+    function Field({ label, hint, htmlFor, children }) {
+      return h('div', { className: 'gh-field' },
+        h('div', { className: 'gh-fieldHead' }, h('label', { className: 'gh-label', htmlFor }, label)),
+        children,
+        hint ? h('p', { className: 'gh-hint' }, hint) : null)
+    }
+
+    /** Error banner plus the specific hint for a known failure kind. */
+    function ErrorBanner({ error, t }) {
+      if (!error) return null
+      const hint = hintFor(error, t)
+      return h('div', { className: 'gh-banner', role: 'alert' },
+        h('div', null,
+          h('strong', null, t('error.title'), ': '),
+          h('span', null, error.message),
+          hint ? h('div', { className: 'gh-hint', style: { marginTop: 4 } }, hint) : null))
+    }
+
+    /**
+     * Modal dialog.
+     *
+     * Deliberately positioned inside the panel instead of portalled: the panel is
+     * the whole centre column, so an absolutely positioned layer covers the same
+     * area without depending on the shell's portal API. Escape closes, focus is
+     * moved in on open and restored on close, and Tab is trapped.
+     */
+    function Dialog({ title, children, footer, onClose, t }) {
+      const ref = useRef(null)
+      const restoreTo = useRef(null)
+
+      useEffect(() => {
+        restoreTo.current = document.activeElement
+        const node = ref.current
+        const focusable = node?.querySelector('button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), a[href]')
+        focusable?.focus?.()
+        const onKeyDown = (event) => {
+          if (event.key === 'Escape') {
+            event.stopPropagation()
+            onClose()
+            return
+          }
+          if (event.key !== 'Tab' || !node) return
+          const items = Array.from(node.querySelectorAll('button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), a[href]'))
+          if (items.length === 0) return
+          const first = items[0]
+          const last = items[items.length - 1]
+          if (!event.shiftKey && document.activeElement === last) {
+            event.preventDefault()
+            first.focus()
+          } else if (event.shiftKey && document.activeElement === first) {
+            event.preventDefault()
+            last.focus()
+          }
+        }
+        document.addEventListener('keydown', onKeyDown, true)
+        return () => {
+          document.removeEventListener('keydown', onKeyDown, true)
+          const previous = restoreTo.current
+          if (previous && typeof previous.focus === 'function') previous.focus()
+        }
+      }, [onClose])
+
+      return h('div', { className: 'gh-modalLayer' },
+        h('button', { type: 'button', className: 'gh-modalMask', 'aria-label': t('form.cancel'), onClick: onClose }),
+        h('div', { className: 'gh-dialog', role: 'dialog', 'aria-modal': 'true', 'aria-label': title, ref },
+          h('h2', { className: 'gh-dialogTitle' }, title),
+          children,
+          footer ? h('div', { className: 'gh-dialogFoot' }, footer) : null))
+    }
+
+    // ------------------------------------------------------------ connect view
+
+    /** Connect screen: choose OAuth or a pasted token. */
+    function ConnectView({ state, onConnected, t }) {
+      const [method, setMethod] = useState(state?.oauth?.configured ? 'oauth' : 'pat')
+      const [token, setToken] = useState('')
+      const [busy, setBusy] = useState(false)
+      const [error, setError] = useState(null)
+      const [clientId, setClientId] = useState('')
+      const [savingClient, setSavingClient] = useState(false)
+      const [attempt, setAttempt] = useState(null)
+      const [status, setStatus] = useState('')
+
+      const oauthReady = Boolean(state?.oauth?.configured)
+
+      const submitToken = async (event) => {
+        event.preventDefault()
+        if (busy) return
+        setBusy(true)
+        setError(null)
+        try {
+          const result = await call('connectPat', { token })
+          // The field is cleared as soon as the value is safely stored.
+          setToken('')
+          onConnected(result.state)
+        } catch (failure) {
+          setError(failure)
+        } finally {
+          setBusy(false)
+        }
+      }
+
+      const saveClientId = async () => {
+        setSavingClient(true)
+        setError(null)
+        try {
+          const next = await call('setClientId', { clientId })
+          setClientId('')
+          onConnected(next)
+        } catch (failure) {
+          setError(failure)
+        } finally {
+          setSavingClient(false)
+        }
+      }
+
+      const authorize = async () => {
+        setError(null)
+        setStatus('')
+        try {
+          const started = await call('oauth.start')
+          setAttempt(started)
+        } catch (failure) {
+          setError(failure)
+        }
+      }
+
+      // Poll only while an attempt is open; the Host owns the device code and
+      // tells us how long to wait between checks.
+      useEffect(() => {
+        if (!attempt) return undefined
+        let cancelled = false
+        let timer = null
+        const tick = async () => {
+          if (cancelled) return
+          try {
+            const result = await call('oauth.poll', { attemptId: attempt.attemptId })
+            if (cancelled) return
+            if (result.status === 'authorized') {
+              setAttempt(null)
+              setStatus('')
+              onConnected(result.state)
+              return
+            }
+            timer = setTimeout(tick, Math.max(result.interval ?? attempt.interval ?? 5, 5) * 1000)
+          } catch (failure) {
+            if (cancelled) return
+            setAttempt(null)
+            setError(failure)
+          }
+        }
+        setStatus(t('connect.oauth.waiting'))
+        timer = setTimeout(tick, Math.max(attempt.interval ?? 5, 5) * 1000)
+        return () => {
+          cancelled = true
+          if (timer) clearTimeout(timer)
+        }
+      }, [attempt, onConnected, t])
+
+      const cancelAttempt = async () => {
+        const current = attempt
+        setAttempt(null)
+        setStatus('')
+        if (current) {
+          try {
+            await call('oauth.cancel', { attemptId: current.attemptId })
+          } catch {
+            // Cancelling is best effort; the attempt expires on its own.
+          }
+        }
+      }
+
+      return h(PageFrame, null,
+        h('div', { className: 'gh-head' },
+          h('div', { className: 'gh-headText' },
+            h('h1', { className: 'gh-title' }, t('connect.title')),
+            h('p', { className: 'gh-intro' }, t('connect.intro')))),
+        h(ErrorBanner, { error, t }),
+        h('div', { className: 'gh-tabs', role: 'tablist' },
+          h('button', {
+            type: 'button', role: 'tab', className: 'gh-tab',
+            'aria-selected': method === 'pat' ? 'true' : 'false',
+            onClick: () => { setMethod('pat'); setError(null) },
+          }, t('connect.method.pat')),
+          h('button', {
+            type: 'button', role: 'tab', className: 'gh-tab',
+            'aria-selected': method === 'oauth' ? 'true' : 'false',
+            onClick: () => { setMethod('oauth'); setError(null) },
+          }, t('connect.method.oauth'))),
+
+        method === 'pat'
+          ? h('div', { className: 'gh-card gh-card-pad' },
+            h('div', { className: 'gh-stack' },
+              h(QuickApply, { t }),
+              h('form', { className: 'gh-stack', onSubmit: submitToken },
+              h(Field, {
+                label: t('connect.pat.label'),
+                hint: t('connect.pat.hint'),
+                htmlFor: 'gh-token',
+              }, h('input', {
+                id: 'gh-token', className: 'gh-input', type: 'password',
+                autoComplete: 'off', spellCheck: false,
+                placeholder: t('connect.pat.placeholder'),
+                value: token, onChange: (event) => setToken(event.target.value),
+              })),
+              h('div', { className: 'gh-actions' },
+                h(Button, { variant: 'primary', type: 'submit', disabled: busy || token.trim().length === 0 },
+                  busy ? h('span', { className: 'gh-spinner', 'aria-hidden': 'true' }) : null,
+                  busy ? t('connect.pat.checking') : t('connect.pat.submit'))))))
+          : h('div', { className: 'gh-card gh-card-pad' },
+            h('div', { className: 'gh-stack' },
+              h(Field, {
+                label: t('connect.oauth.clientId'),
+                hint: t('connect.oauth.clientIdHint'),
+                htmlFor: 'gh-client',
+              }, h('div', { className: 'gh-rowCtl' },
+                h('input', {
+                  id: 'gh-client', className: 'gh-input', style: { flex: 1 },
+                  autoComplete: 'off', spellCheck: false, placeholder: 'Iv1.0123456789abcdef',
+                  value: clientId, onChange: (event) => setClientId(event.target.value),
+                }),
+                h(Button, {
+                  variant: 'outline', disabled: savingClient || clientId.trim().length === 0,
+                  onClick: saveClientId,
+                }, t('connect.oauth.saveClientId')))),
+              !oauthReady
+                ? h('p', { className: 'gh-hint' }, t('connect.oauth.notReady'))
+                : null,
+              attempt
+                ? h('div', { className: 'gh-stack' },
+                  h('p', { className: 'gh-hint' }, t('connect.oauth.code')),
+                  h('div', null, h('code', { className: 'gh-mono' }, attempt.userCode)),
+                  h('a', {
+                    className: 'gh-btn gh-btn-outline', href: attempt.verificationUri,
+                    target: '_blank', rel: 'noreferrer noopener',
+                    style: { alignSelf: 'flex-start', textDecoration: 'none' },
+                  }, t('connect.oauth.open')),
+                  h('div', { className: 'gh-actions' },
+                    h('span', { className: 'gh-spinner', 'aria-hidden': 'true' }),
+                    h('span', { className: 'gh-hint' }, status || t('connect.oauth.waiting')),
+                    h(Button, { variant: 'ghost', size: 'sm', onClick: cancelAttempt }, t('connect.oauth.cancel'))))
+                : h('div', { className: 'gh-actions' },
+                  h(Button, { variant: 'primary', disabled: !oauthReady, onClick: authorize }, t('connect.oauth.authorize'))))))
+    }
+
+    // ------------------------------------------------------------ credentials
+
+    /** Credential list: switch, remove, or sign out entirely. */
+    function CredentialList({ auth = { entries: [], activeId: null }, onState, t }) {
+      const [busyId, setBusyId] = useState(null)
+      const [error, setError] = useState(null)
+
+      const act = async (id, fn) => {
+        setBusyId(id)
+        setError(null)
+        try {
+          const result = await fn(id)
+          onState(result.state ?? result)
+        } catch (failure) {
+          setError(failure)
+        } finally {
+          setBusyId(null)
+        }
+      }
+
+      return h('div', { className: 'gh-card gh-card-pad' },
+        h('div', { className: 'gh-stack' },
+          h('div', { className: 'gh-actions', style: { justifyContent: 'space-between' } },
+            h('span', { className: 'gh-label' }, t('account.credentials')),
+            h(Button, {
+              variant: 'outline', size: 'sm',
+              onClick: () => act('all', () => call('signOut')),
+            }, t('account.signOut'))),
+          // Also reachable while connected: adding a second token should not
+          // require signing out first.
+          h(QuickApply, { t, compact: true }),
+          h(ErrorBanner, { error, t }),
+          h('ul', { className: 'gh-creds', style: { listStyle: 'none', margin: 0, padding: 0 } },
+            auth.entries.map((entry) => h('li', { key: entry.id, className: 'gh-cred' },
+              entry.avatarUrl
+                ? h('img', { className: 'gh-avatar', src: entry.avatarUrl, alt: '', loading: 'lazy' })
+                : h('span', { className: 'gh-avatar', 'aria-hidden': 'true' }),
+              h('div', { className: 'gh-credMain' },
+                h('div', { className: 'gh-credName' },
+                  entry.login ?? '—',
+                  entry.id === auth.activeId
+                    ? h('span', { className: 'gh-badge', style: { marginLeft: 8 } }, t('account.active'))
+                    : null),
+                h('div', { className: 'gh-credMeta' },
+                  `${entry.tokenType} · ${entry.preview}`),
+                h('div', { className: 'gh-credMeta' },
+                  entry.scopesKnown
+                    ? `${t('account.scopes')}: ${entry.scopes.join(', ') || '—'}`
+                    : t('account.noScopes'))),
+              h('div', { className: 'gh-actions' },
+                entry.id === auth.activeId
+                  ? null
+                  : h(Button, {
+                    variant: 'outline', size: 'sm', disabled: busyId !== null,
+                    onClick: () => act(entry.id, (id) => call('setActive', { id })),
+                  }, t('account.use')),
+                h(Button, {
+                  variant: 'ghost', size: 'sm', disabled: busyId !== null,
+                  onClick: () => act(entry.id, (id) => call('removeCredential', { id })),
+                }, t('account.remove')))))
+          )))
+    }
+
+    // ------------------------------------------------------------- repo views
+
+    /**
+     * Permission switches for the agent.
+     *
+     * These are the only control the user has over what the Host tool may do, so
+     * each row states the concrete effect rather than a bare capability name.
+     */
+    function AgentAccess({ access, busy, onChange, t }) {
+      const rows = [
+        { id: 'read', label: t('agent.read'), desc: t('agent.readDesc') },
+        { id: 'create', label: t('agent.create'), desc: t('agent.createDesc') },
+        { id: 'update', label: t('agent.update'), desc: t('agent.updateDesc') },
+        { id: 'delete', label: t('agent.delete'), desc: t('agent.deleteDesc') },
+      ]
+      return h('div', { className: 'gh-card gh-card-pad' },
+        h('div', { className: 'gh-stack' },
+          h('div', null,
+            h('span', { className: 'gh-label' }, t('agent.title')),
+            h('p', { className: 'gh-hint', style: { marginTop: 4 } }, t('agent.intro'))),
+          h('div', { className: 'gh-agentRows' },
+            rows.map((row) => h('div', { key: row.id, className: 'gh-agentRow' },
+              h('div', { className: 'gh-credMain' },
+                h('span', { className: 'gh-credName' }, row.label),
+                h('span', { className: 'gh-credMeta' }, row.desc)),
+              h(Switch, {
+                checked: Boolean(access?.[row.id]),
+                label: row.label,
+                disabled: busy,
+                onChange: (value) => onChange({ ...(access ?? {}), [row.id]: value }),
+              }))))))
+    }
+
+    function VisibilityBadge({ repo, t }) {
+      const label = repo.private ? t('repo.private') : repo.visibility === 'internal' ? t('repo.internal') : t('repo.public')
+      return h('span', { className: `gh-badge${repo.private ? ' gh-badge-private' : ''}` }, label)
+    }
+
+    function RepoRow({ repo, t, onEdit, onArchive, onDelete }) {
+      const [open, setOpen] = useState(false)
+      return h('li', null,
+        h('div', { className: 'gh-row' },
+          h('div', { className: 'gh-rowMain' },
+            h('div', { className: 'gh-rowTop' },
+              h('a', {
+                className: 'gh-repoName', href: repo.htmlUrl, target: '_blank', rel: 'noreferrer noopener',
+              }, repo.fullName),
+              h(VisibilityBadge, { repo, t }),
+              repo.archived ? h('span', { className: 'gh-badge gh-badge-archived' }, t('repo.archived')) : null,
+              repo.fork ? h('span', { className: 'gh-badge' }, t('repo.fork')) : null),
+            h('span', { className: 'gh-desc' }, repo.description || t('repo.noDescription')),
+            h('div', { className: 'gh-meta' },
+              repo.language
+                ? h('span', { className: 'gh-metaItem' },
+                  h('span', { className: 'gh-dot', 'aria-hidden': 'true' }), repo.language)
+                : null,
+              h('span', { className: 'gh-metaItem' }, `${t('repo.stars')} ${repo.stargazers}`),
+              h('span', { className: 'gh-metaItem' }, `${t('repo.updated')} ${formatDate(repo.updatedAt)}`))),
+          h('div', { className: 'gh-actions' },
+            h(Button, { variant: 'ghost', size: 'sm', onClick: () => setOpen((v) => !v) },
+              open ? t('repo.hideDetail') : t('repo.detail')),
+            h(Button, { variant: 'ghost', size: 'sm', onClick: () => onEdit(repo) }, t('repo.edit')),
+            h(Button, {
+              variant: 'ghost', size: 'sm',
+              onClick: () => onArchive(repo),
+            }, repo.archived ? t('repo.unarchive') : t('repo.archive')),
+            h(Button, {
+              variant: 'ghost', size: 'sm', danger: true,
+              onClick: () => onDelete(repo),
+            }, t('repo.delete')))),
+        open
+          ? h('div', { className: 'gh-detail' },
+            h('div', { className: 'gh-detailItem' },
+              h('span', { className: 'gh-detailKey' }, t('repo.description')),
+              h('span', { className: 'gh-detailValue' }, repo.description || t('repo.noDescription'))),
+            h('div', { className: 'gh-detailItem' },
+              h('span', { className: 'gh-detailKey' }, t('repo.branch')),
+              h('span', { className: 'gh-detailValue' }, repo.defaultBranch ?? '—')),
+            h('div', { className: 'gh-detailItem' },
+              h('span', { className: 'gh-detailKey' }, t('repo.homepage')),
+              h('span', { className: 'gh-detailValue' }, repo.homepage || '—')),
+            h('div', { className: 'gh-detailItem' },
+              h('span', { className: 'gh-detailKey' }, t('repo.created')),
+              h('span', { className: 'gh-detailValue' }, formatDate(repo.createdAt))),
+            h('div', { className: 'gh-detailItem' },
+              h('span', { className: 'gh-detailKey' }, t('repo.forks')),
+              h('span', { className: 'gh-detailValue' }, String(repo.forks))),
+            h('div', { className: 'gh-detailItem' },
+              h('span', { className: 'gh-detailKey' }, t('repo.issues')),
+              h('span', { className: 'gh-detailValue' },
+                h('a', {
+                  href: `${repo.htmlUrl}/issues`, target: '_blank', rel: 'noreferrer noopener',
+                  style: { color: 'var(--dsw-alias-brand-primary)' },
+                }, t('repo.issues')),
+                ' · ',
+                h('a', {
+                  href: `${repo.htmlUrl}/pulls`, target: 'blank', rel: 'noreferrer noopener',
+                  style: { color: 'var(--dsw-alias-brand-primary)' },
+                }, t('repo.pulls')))))
+          : null)
+    }
+
+    /** Create form. */
+    function CreateDialog({ t, onClose, onCreated }) {
+      const [name, setName] = useState('')
+      const [description, setDescription] = useState('')
+      const [homepage, setHomepage] = useState('')
+      const [isPrivate, setPrivate] = useState(true)
+      const [autoInit, setAutoInit] = useState(true)
+      const [busy, setBusy] = useState(false)
+      const [error, setError] = useState(null)
+
+      const submit = async (event) => {
+        event.preventDefault()
+        if (busy) return
+        setBusy(true)
+        setError(null)
+        try {
+          const repo = await call('repos.create', { name, description, homepage, private: isPrivate, autoInit })
+          onCreated(repo)
+        } catch (failure) {
+          setError(failure)
+        } finally {
+          setBusy(false)
+        }
+      }
+
+      return h(Dialog, {
+        title: t('form.createTitle'), t, onClose,
+        footer: [
+          h(Button, { key: 'cancel', variant: 'ghost', onClick: onClose }, t('form.cancel')),
+          h(Button, { key: 'ok', variant: 'primary', type: 'submit', form: 'gh-create', disabled: busy || name.trim().length === 0 },
+            busy ? t('form.saving') : t('form.create')),
+        ],
+      },
+      h(ErrorBanner, { error, t }),
+      h('form', { id: 'gh-create', className: 'gh-stack', onSubmit: submit },
+        h(Field, { label: t('form.name'), hint: t('form.nameHint'), htmlFor: 'gh-new-name' },
+          h('input', {
+            id: 'gh-new-name', className: 'gh-input', value: name, autoComplete: 'off',
+            onChange: (event) => setName(event.target.value),
+          })),
+        h(Field, { label: t('form.description'), htmlFor: 'gh-new-desc' },
+          h('textarea', {
+            id: 'gh-new-desc', className: 'gh-input gh-textarea', value: description,
+            onChange: (event) => setDescription(event.target.value),
+          })),
+        h(Field, { label: t('form.homepage'), htmlFor: 'gh-new-home' },
+          h('input', {
+            id: 'gh-new-home', className: 'gh-input', value: homepage, autoComplete: 'off',
+            onChange: (event) => setHomepage(event.target.value),
+          })),
+        h('div', { className: 'gh-rowCtl' },
+          h(Switch, { checked: isPrivate, label: t('form.private'), onChange: setPrivate }),
+          h('span', { className: 'gh-label' }, t('form.private'))),
+        h('div', { className: 'gh-rowCtl' },
+          h(Switch, { checked: autoInit, label: t('form.autoInit'), onChange: setAutoInit }),
+          h('span', { className: 'gh-label' }, t('form.autoInit')))))
+    }
+
+    /** Edit description, homepage and visibility. */
+    function EditDialog({ repo, t, onClose, onSaved }) {
+      const [description, setDescription] = useState(repo.description ?? '')
+      const [homepage, setHomepage] = useState(repo.homepage ?? '')
+      const [isPrivate, setPrivate] = useState(Boolean(repo.private))
+      const [busy, setBusy] = useState(false)
+      const [error, setError] = useState(null)
+
+      const submit = async (event) => {
+        event.preventDefault()
+        if (busy) return
+        setBusy(true)
+        setError(null)
+        const patch = { description, homepage }
+        // Visibility is only sent when it actually changed, so an unrelated edit
+        // never trips the extra permission a visibility change needs.
+        if (isPrivate !== Boolean(repo.private)) patch.private = isPrivate
+        try {
+          const updated = await call('repos.update', { owner: repo.owner, repo: repo.name, patch })
+          onSaved(updated)
+        } catch (failure) {
+          setError(failure)
+        } finally {
+          setBusy(false)
+        }
+      }
+
+      return h(Dialog, {
+        title: t('form.editTitle'), t, onClose,
+        footer: [
+          h(Button, { key: 'cancel', variant: 'ghost', onClick: onClose }, t('form.cancel')),
+          h(Button, { key: 'ok', variant: 'primary', type: 'submit', form: 'gh-edit', disabled: busy },
+            busy ? t('form.saving') : t('form.save')),
+        ],
+      },
+      h(ErrorBanner, { error, t }),
+      h('form', { id: 'gh-edit', className: 'gh-stack', onSubmit: submit },
+        h(Field, { label: t('form.description'), htmlFor: 'gh-edit-desc' },
+          h('textarea', {
+            id: 'gh-edit-desc', className: 'gh-input gh-textarea', value: description,
+            onChange: (event) => setDescription(event.target.value),
+          })),
+        h(Field, { label: t('form.homepage'), htmlFor: 'gh-edit-home' },
+          h('input', {
+            id: 'gh-edit-home', className: 'gh-input', value: homepage, autoComplete: 'off',
+            onChange: (event) => setHomepage(event.target.value),
+          })),
+        h('div', { className: 'gh-rowCtl' },
+          h(Switch, { checked: isPrivate, label: t('form.private'), onChange: setPrivate }),
+          h('span', { className: 'gh-label' }, t('vis.change')))))
+    }
+
+    /** Delete confirmation: the typed name must match exactly. */
+    function DeleteDialog({ repo, t, onClose, onDeleted }) {
+      const [typed, setTyped] = useState('')
+      const [busy, setBusy] = useState(false)
+      const [error, setError] = useState(null)
+      const matches = typed.trim() === repo.name
+
+      const submit = async (event) => {
+        event.preventDefault()
+        if (busy || !matches) return
+        setBusy(true)
+        setError(null)
+        try {
+          await call('repos.delete', { owner: repo.owner, repo: repo.name, confirmName: typed.trim() })
+          onDeleted(repo)
+        } catch (failure) {
+          setError(failure)
+        } finally {
+          setBusy(false)
+        }
+      }
+
+      return h(Dialog, {
+        title: t('delete.title'), t, onClose,
+        footer: [
+          h(Button, { key: 'cancel', variant: 'ghost', onClick: onClose }, t('form.cancel')),
+          h(Button, {
+            key: 'ok', variant: 'primary', danger: true, type: 'submit', form: 'gh-delete',
+            disabled: busy || !matches,
+          }, busy ? t('delete.deleting') : t('delete.confirm')),
+        ],
+      },
+      h(ErrorBanner, { error, t }),
+      h('div', { className: 'gh-banner', role: 'alert' }, h('span', null, t('delete.warning'))),
+      h('p', { className: 'gh-hint' }, t('delete.permission')),
+      h('form', { id: 'gh-delete', className: 'gh-stack', onSubmit: submit },
+        h(Field, {
+          label: t('delete.prompt', { name: repo.name }),
+          htmlFor: 'gh-del-name',
+        }, h('input', {
+          id: 'gh-del-name', className: 'gh-input', value: typed, autoComplete: 'off',
+          'aria-invalid': typed.length > 0 && !matches ? 'true' : 'false',
+          onChange: (event) => setTyped(event.target.value),
+        }))))
+    }
+
+    // ---------------------------------------------------------------- panel
+
+    /** The panel: connect, or browse and manage repositories. */
+    function GitHubPanel({ t }) {
+      const [state, setState] = useState(null)
+      const [error, setError] = useState(null)
+      const [repos, setRepos] = useState([])
+      const [page, setPage] = useState(1)
+      const [hasMore, setHasMore] = useState(false)
+      const [total, setTotal] = useState(null)
+      const [loading, setLoading] = useState(false)
+      const [loadingMore, setLoadingMore] = useState(false)
+      const [query, setQuery] = useState('')
+      const [sort, setSort] = useState('updated')
+      const [direction, setDirection] = useState('desc')
+      const [includeForks, setIncludeForks] = useState(false)
+      const [notice, setNotice] = useState('')
+      const [dialog, setDialog] = useState(null)
+      const [accessBusy, setAccessBusy] = useState(false)
+
+      const connected = Boolean(state?.auth?.configured)
+
+      const loadState = useCallback(async () => {
+        try {
+          const next = await call('state')
+          setState(next)
+          return next
+        } catch (failure) {
+          setError(failure)
+          return null
+        }
+      }, [])
+
+      useEffect(() => {
+        injectStyles(document)
+        loadState()
+      }, [loadState])
+
+      /**
+       * Load one page. `replace` resets the list (first page, refresh, new
+       * filter); otherwise the page is appended.
+       */
+      const loadRepos = useCallback(async ({ nextPage = 1, replace = true, effectiveQuery = query, effectiveSort = sort, effectiveDirection = direction, effectiveForks = includeForks } = {}) => {
+        if (replace) setLoading(true)
+        else setLoadingMore(true)
+        setError(null)
+        try {
+          const result = await call('repos.list', {
+            page: nextPage,
+            perPage: 30,
+            query: effectiveQuery,
+            sort: effectiveSort,
+            direction: effectiveDirection,
+            includeForks: effectiveForks,
+          })
+          setRepos((current) => (replace ? result.items : [...current, ...result.items]))
+          setPage(result.page)
+          setHasMore(Boolean(result.hasMore))
+          setTotal(typeof result.total === 'number' ? result.total : null)
+        } catch (failure) {
+          setError(failure)
+        } finally {
+          setLoading(false)
+          setLoadingMore(false)
+        }
+      }, [query, sort, direction, includeForks])
+
+      // Search is debounced so typing does not fire a request per keystroke.
+      const firstRender = useRef(true)
+      useEffect(() => {
+        if (!connected) return undefined
+        if (firstRender.current) {
+          firstRender.current = false
+          return undefined
+        }
+        const timer = setTimeout(() => { loadRepos({ nextPage: 1, replace: true }) }, 350)
+        return () => clearTimeout(timer)
+      }, [query, sort, direction, includeForks]) // eslint-disable-line react-hooks/exhaustive-deps
+
+      useEffect(() => {
+        if (connected && repos.length === 0 && !loading) {
+          loadRepos({ nextPage: 1, replace: true })
+        }
+      }, [connected]) // eslint-disable-line react-hooks/exhaustive-deps
+
+      // Clear a stale success notice after a moment.
+      useEffect(() => {
+        if (!notice) return undefined
+        const timer = setTimeout(() => setNotice(''), 2600)
+        return () => clearTimeout(timer)
+      }, [notice])
+
+      /**
+       * Accept either the full panel state or a bare auth payload.
+       *
+       * The Host answers every action with `{ auth, oauth, providers }`, but
+       * normalizing here means an older Host build — or a future action that
+       * returns only the credential part — cannot leave the panel stranded on
+       * the connect screen after a successful sign-in.
+       */
+      const onConnected = useCallback((nextState) => {
+        setState((previous) => {
+          if (!nextState || typeof nextState !== 'object') return previous
+          if (nextState.auth) return nextState
+          return { ...(previous ?? {}), auth: nextState }
+        })
+        setError(null)
+        setRepos([])
+        setPage(1)
+        setHasMore(false)
+        firstRender.current = true
+      }, [])
+
+      /** Apply a mutation's state without discarding the loaded repository list. */
+      const applyServerState = useCallback((next) => {
+        setState((previous) => {
+          if (!next || typeof next !== 'object') return previous
+          return next.auth ? next : { ...(previous ?? {}), auth: next }
+        })
+      }, [])
+
+      const setAgentAccess = async (next) => {
+        setAccessBusy(true)
+        setError(null)
+        try {
+          const result = await call('agent.setAccess', { access: next })
+          applyServerState(result.state)
+          setNotice(t('ok.saved'))
+        } catch (failure) {
+          setError(failure)
+        } finally {
+          setAccessBusy(false)
+        }
+      }
+
+      const refresh = () => loadRepos({ nextPage: 1, replace: true })
+      const activeEntry = useMemo(
+        () => state?.auth?.entries?.find((entry) => entry.id === state.auth.activeId) ?? null,
+        [state],
+      )
+
+      if (!state) {
+        return h(PageFrame, null,
+          h(ErrorBanner, { error, t }),
+          h('div', { className: 'gh-empty' },
+            error ? h(Button, { variant: 'outline', onClick: loadState }, t('state.retry')) : t('state.loading')))
+      }
+
+      if (!connected) return h(ConnectView, { state, onConnected, t })
+
+      return h(PageFrame, null,
+        h('div', { className: 'gh-head' },
+          h('div', { className: 'gh-headText' },
+            h('h1', { className: 'gh-title' }, t('page.title')),
+            h('p', { className: 'gh-intro' }, t('page.intro'))),
+          h('div', { className: 'gh-actions' },
+            activeEntry?.avatarUrl
+              ? h('img', { className: 'gh-avatar', src: activeEntry.avatarUrl, alt: '', loading: 'lazy' })
+              : null,
+            h('span', { className: 'gh-hint' }, activeEntry?.login ?? t('account.connected')),
+            h(Button, { variant: 'outline', onClick: refresh, disabled: loading }, t('account.refresh')),
+            h(Button, { variant: 'primary', onClick: () => setDialog({ kind: 'create' }) }, t('repo.new')))),
+
+        error ? h(ErrorBanner, { error, t }) : null,
+        notice ? h('div', { className: 'gh-note', role: 'status' }, notice) : null,
+
+        h(CredentialList, { auth: state.auth, onState: onConnected, t }),
+        h(AgentAccess, {
+          access: state.agent,
+          busy: accessBusy,
+          onChange: setAgentAccess,
+          t,
+        }),
+
+        h('div', { className: 'gh-card' },
+          h('div', { className: 'gh-toolbar' },
+            h('input', {
+              className: 'gh-input gh-toolbar-grow', type: 'search',
+              placeholder: t('repo.searchPlaceholder'), 'aria-label': t('repo.search'),
+              value: query, onChange: (event) => setQuery(event.target.value),
+            }),
+            h('label', { className: 'gh-hint', htmlFor: 'gh-sort' }, t('repo.sort')),
+            h('select', {
+              id: 'gh-sort', className: 'gh-select', value: sort,
+              onChange: (event) => setSort(event.target.value),
+            },
+            h('option', { value: 'updated' }, t('repo.sort.updated')),
+            h('option', { value: 'pushed' }, t('repo.sort.pushed')),
+            h('option', { value: 'created' }, t('repo.sort.created')),
+            h('option', { value: 'name' }, t('repo.sort.name'))),
+            h(Button, {
+              variant: 'outline',
+              onClick: () => setDirection((value) => (value === 'desc' ? 'asc' : 'desc')),
+            }, direction === 'desc' ? t('repo.sortDesc') : t('repo.sortAsc')),
+            h('span', { className: 'gh-rowCtl' },
+              h(Switch, { checked: includeForks, label: t('repo.includeForks'), onChange: setIncludeForks }),
+              h('span', { className: 'gh-hint' }, t('repo.includeForks')))),
+
+          loading
+            ? h('div', { className: 'gh-empty' },
+              h('span', { className: 'gh-spinner', 'aria-hidden': 'true' }),
+              h('span', { style: { marginLeft: 8 } }, t('state.loading')))
+            : repos.length === 0
+              ? h('div', { className: 'gh-empty' }, query ? t('repo.empty') : t('repo.emptyAll'))
+              : h('ul', { className: 'gh-list' },
+                repos.map((repo) => h(RepoRow, {
+                  key: repo.id,
+                  repo,
+                  t,
+                  onEdit: (target) => setDialog({ kind: 'edit', repo: target }),
+                  onArchive: async (target) => {
+                    setError(null)
+                    try {
+                      const updated = await call('repos.archive', {
+                        owner: target.owner, repo: target.name, archived: !target.archived,
+                      })
+                      setRepos((current) => current.map((item) => (item.id === updated.id ? updated : item)))
+                      setNotice(target.archived ? t('ok.unarchived') : t('ok.archived'))
+                    } catch (failure) {
+                      setError(failure)
+                    }
+                  },
+                  onDelete: (target) => setDialog({ kind: 'delete', repo: target }),
+                }))),
+
+          h('div', { className: 'gh-toolbar', style: { justifyContent: 'space-between' } },
+            h('span', { className: 'gh-hint' },
+              total !== null ? t('repo.total', { n: total }) : t('repo.loaded', { n: repos.length })),
+            hasMore
+              ? h(Button, {
+                variant: 'outline', disabled: loadingMore,
+                onClick: () => loadRepos({ nextPage: page + 1, replace: false }),
+              }, loadingMore ? t('state.loading') : t('repo.loadMore'))
+              : null)),
+
+        dialog?.kind === 'create'
+          ? h(CreateDialog, {
+            t,
+            onClose: () => setDialog(null),
+            onCreated: (repo) => {
+              setDialog(null)
+              setNotice(t('ok.created'))
+              setRepos((current) => [repo, ...current])
+              setTotal((value) => (typeof value === 'number' ? value + 1 : value))
+            },
+          })
+          : null,
+        dialog?.kind === 'edit'
+          ? h(EditDialog, {
+            repo: dialog.repo, t,
+            onClose: () => setDialog(null),
+            onSaved: (repo) => {
+              setDialog(null)
+              setNotice(t('ok.saved'))
+              setRepos((current) => current.map((item) => (item.id === repo.id ? repo : item)))
+            },
+          })
+          : null,
+        dialog?.kind === 'delete'
+          ? h(DeleteDialog, {
+            repo: dialog.repo, t,
+            onClose: () => setDialog(null),
+            onDeleted: (repo) => {
+              setDialog(null)
+              setNotice(t('ok.deleted'))
+              setRepos((current) => current.filter((item) => item.id !== repo.id))
+              setTotal((value) => (typeof value === 'number' ? Math.max(value - 1, 0) : value))
+            },
+          })
+          : null)
+    }
+
+    // ------------------------------------------------------------------ apply
+
+    return {
+      // `locale` installs ctx.locale; `slots` is the rendering surface.
+      inject: ['slots', 'locale'],
+      apply(ctx) {
+        injectStyles(typeof document === 'undefined' ? undefined : document)
+
+        ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'github-repos: dictionaries')
+
+        const t = ctx.locale.bind(NS)
+
+        // Sidebar row. Its id is the key the layout dispatches into `main`; the
+        // label is a thunk so it follows the active locale.
+        ctx.effect(() => ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({
+          name: 'sidebar.panellist',
+          id: PANEL_ID,
+          order: 40,
+          label: () => t('entry.label'),
+          locale: NS,
+        }, Icon)), 'github-repos: sidebar entry')
+
+        // The panel itself: a root-scoped keyed `main` entry.
+        ctx.effect(() => ctx.slots.inject('main', () => ctx.slots.register({
+          name: 'main',
+          key: PANEL_ID,
+          locale: NS,
+        }, GitHubPanel)), 'github-repos: main panel')
+      },
+    }
+  },
+})
