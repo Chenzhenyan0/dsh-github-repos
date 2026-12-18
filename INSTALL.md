@@ -22,8 +22,8 @@ github:Chenzhenyan0/dsh-github-repos
 
 DSH's own installer (plugin-manager) parses this: it recognises a **Git spec**
 rather than an npm package name, hands it to pnpm to clone, and installs the
-bundle from the repository root. Leave the source selector on its default
-(`npm 官方源`) — a Git address does not go through the registry.
+bundle from the repository root. Leave the source selector on its default (the
+npm official source) — a Git address does not go through the registry.
 
 Four preconditions; missing any one fails the install:
 
