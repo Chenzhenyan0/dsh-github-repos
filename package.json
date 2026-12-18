@@ -1,0 +1,58 @@
+{
+  "name": "@local/github-repos",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "GitHub repository manager panel for the DSH sidebar",
+  "keywords": [
+    "dsh",
+    "deepseek-harness",
+    "dsh-plugin",
+    "github",
+    "repository-manager"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Chenzhenyan0/dsh-github-repos.git"
+  },
+  "homepage": "https://github.com/Chenzhenyan0/dsh-github-repos#readme",
+  "bugs": {
+    "url": "https://github.com/Chenzhenyan0/dsh-github-repos/issues"
+  },
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "scripts": {
+    "check": "node scripts/validate.mjs"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "src/host",
+    "scripts",
+    "locale/*.json",
+    "icon.svg",
+    "README.md",
+    "INSTALL.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "dsh": "^0.3.0-rc.4"
+  },
+  "dsh": {
+    "bundle": { "patch": "./cordis.patch.yml" },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-ui-sidebar"
+      ]
+    }
+  }
+}
