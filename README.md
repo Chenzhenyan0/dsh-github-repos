@@ -2,6 +2,8 @@
 
 **English** | [中文](README.zh.md)
 
+[![check](https://github.com/Chenzhenyan0/dsh-github-repos/actions/workflows/check.yml/badge.svg)](https://github.com/Chenzhenyan0/dsh-github-repos/actions/workflows/check.yml)
+
 A DeepSeek Harness (DSH) sidebar plugin that manages **your own** GitHub
 repositories: connect with a GitHub OAuth device flow or a personal access
 token, then browse, search, create, edit, archive and delete repositories from a

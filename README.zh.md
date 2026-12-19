@@ -2,6 +2,8 @@
 
 [English](README.md) | **中文**
 
+[![check](https://github.com/Chenzhenyan0/dsh-github-repos/actions/workflows/check.yml/badge.svg)](https://github.com/Chenzhenyan0/dsh-github-repos/actions/workflows/check.yml)
+
 一个 DeepSeek Harness（DSH）侧边栏插件，用来管理**你自己的** GitHub 仓库：通过
 GitHub OAuth 设备码或个人访问令牌接入，然后在 DSH 内的面板里浏览、搜索、创建、
 编辑、归档和删除仓库。
