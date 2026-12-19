@@ -273,6 +273,27 @@ function shapeRepo(repo) {
 const MAX_PER_PAGE = 100
 
 /**
+ * Run `worker` over `items` with at most `limit` in flight, preserving order.
+ *
+ * Publishing one blob per file sequentially spends most of its wall time waiting;
+ * four at a time keeps a 20-file publish comfortable without tripping GitHub's
+ * secondary rate limits.
+ */
+async function mapLimit(items, limit, worker) {
+  const results = new Array(items.length)
+  let cursor = 0
+  const runners = Array.from({ length: Math.min(limit, items.length) }, async () => {
+    for (;;) {
+      const index = cursor++
+      if (index >= items.length) return
+      results[index] = await worker(items[index], index)
+    }
+  })
+  await Promise.all(runners)
+  return results
+}
+
+/**
  * List repositories owned by the authenticated user.
  *
  * Without a query this pages `/user/repos`; with one it uses the search API
@@ -468,8 +489,7 @@ export async function publishFiles(input) {
 
   // One blob per file; GitHub content is base64 by default, so ask for utf-8
   // explicitly and let the API encode it.
-  const entries = []
-  for (const file of input.files) {
+  const entries = await mapLimit(input.files, 4, async (file) => {
     const { data } = await request({
       token: input.token,
       path: `${base}/git/blobs`,
@@ -477,8 +497,8 @@ export async function publishFiles(input) {
       body: { content: file.content, encoding: 'utf-8' },
       signal: input.signal,
     })
-    entries.push({ path: file.path, mode: '100644', type: 'blob', sha: data.sha })
-  }
+    return { path: file.path, mode: '100644', type: 'blob', sha: data.sha }
+  })
 
   const { data: tree } = await request({
     token: input.token,
@@ -496,13 +516,27 @@ export async function publishFiles(input) {
     signal: input.signal,
   })
 
-  await request({
-    token: input.token,
-    path: `${base}/git/refs/heads/${branch}`,
-    method: 'PATCH',
-    body: { sha: commit.sha, force: false },
-    signal: input.signal,
-  })
+  try {
+    await request({
+      token: input.token,
+      path: `${base}/git/refs/heads/${branch}`,
+      method: 'PATCH',
+      body: { sha: commit.sha, force: false },
+      signal: input.signal,
+    })
+  } catch (error) {
+    // A non-fast-forward update means the branch advanced after this commit was
+    // built. Reporting it as a plain 422 would read like a bad request; it is a
+    // concurrent-write conflict, and re-running publishes on the new head.
+    if (error instanceof GitHubError && (error.status === 409 || error.status === 422)) {
+      throw new GitHubError(
+        `The branch "${branch}" changed while this commit was being built, so it was not applied. `
+        + 'Nothing was lost — re-run the publish to commit on top of the new head.',
+        { status: error.status, kind: 'conflict' },
+      )
+    }
+    throw error
+  }
 
   return {
     commit: commit.sha,

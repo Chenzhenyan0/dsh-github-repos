@@ -225,6 +225,19 @@ Administration 写权限（fine-grained / App）时拒绝。插件在任何时�
 - 删除仓库需要上文所述的权限；插件无法代你申请。
 - 不支持编辑 Issue 或 Pull Request：详情视图改为外链到 GitHub。
 
+## 开发
+
+没有依赖、没有构建步骤：校验就是 Node 本身，克隆下来不装任何东西也能跑。
+
+```bash
+npm run check   # manifest、patch、locale、图标，以及硬编码凭据扫描
+npm test        # 权限闸门与发布收集器
+```
+
+两者都在 CI 里跑（`.github/workflows/check.yml`），CI 另外对每个模块执行
+`node --check`。那两个测试文件固定的是"踩过一次、且失败时是静默的"行为：Agent 能力
+闸门不会自己放开，以及发布收集器会漏掉隐藏文件或读错多段文件名。
+
 ## 文件
 
 ```
@@ -241,6 +254,8 @@ src/host/tools.js       `github_repos` Agent 工具与它的权限闸门
 client.js             客户端半：侧边栏行、面板、样式
 locale/en.json        显示标题与描述（英文）
 locale/zh.json        显示标题与描述（中文）
+scripts/validate.mjs  零依赖的 manifest 与 bundle 校验
+test/*.mjs            权限闸门与发布收集器的断言
 icon.svg              36x36 分支图标记
 README.md / README.zh.md   本文件（英 / 中）
 INSTALL.md / INSTALL.zh.md 安装教程（英 / 中）

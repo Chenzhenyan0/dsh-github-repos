@@ -29,6 +29,9 @@ jobs:
       - name: Validate manifest, patch, locales, icon and sources
         run: node scripts/validate.mjs
 
+      - name: Module tests (permission gate, publish collector)
+        run: npm test --silent
+
       - name: Fail on committed credentials
         run: |
           if grep -rEn 'gh[pousr]_[A-Za-z0-9]{16,}|github_pat_[A-Za-z0-9_]{20,}' \

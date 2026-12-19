@@ -275,6 +275,21 @@ What follows from that design:
   cannot request it on your behalf.
 - No Issue or Pull Request editing: the detail view links out to GitHub instead.
 
+## Development
+
+No dependencies and no build step: the checks are Node itself, so a clone can be
+tested without installing anything.
+
+```bash
+npm run check   # manifest, patch, locales, icon, and a hardcoded-credential scan
+npm test        # permission gate and publish collector
+```
+
+Both run in CI (`.github/workflows/check.yml`), which additionally runs
+`node --check` over every module. The two test files pin behaviour that failed
+once and would fail silently: the agent's capability gate never opening on its
+own, and the publish collector dropping dotfiles or misreading multi-dot names.
+
 ## Files
 
 ```
@@ -291,6 +306,8 @@ src/host/tools.js       the `github_repos` agent tool and its permission gate
 client.js             Client half: sidebar row, panel, styles
 locale/en.json        display title and description (English)
 locale/zh.json        display title and description (Chinese)
+scripts/validate.mjs  dependency-free manifest and bundle checks
+test/*.mjs            permission gate and publish collector assertions
 icon.svg              36x36 branch mark
 README.zh.md          this document in Chinese
 INSTALL.md            installation guide (English)

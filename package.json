@@ -1,6 +1,6 @@
 {
   "name": "@local/github-repos",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "type": "module",
   "license": "MIT",
@@ -27,7 +27,8 @@
     "./icon": "./icon.svg"
   },
   "scripts": {
-    "check": "node scripts/validate.mjs"
+    "check": "node scripts/validate.mjs",
+    "test": "node test/permission-gate.mjs && node test/collect-files.mjs"
   },
   "files": [
     "index.js",
@@ -35,6 +36,7 @@
     "cordis.patch.yml",
     "src/host",
     "scripts",
+    "test",
     "locale/*.json",
     "icon.svg",
     "README.md",
