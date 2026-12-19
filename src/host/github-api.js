@@ -329,10 +329,12 @@ export async function listRepositories(input) {
       per_page: String(perPage),
       page: String(page),
     })
-    const { data } = await request({ token: input.token, path: `/search/repositories?${search}`, signal: input.signal })
+    const { data, headers } = await request({ token: input.token, path: `/search/repositories?${search}`, signal: input.signal })
     const items = Array.isArray(data?.items) ? data.items.map(shapeRepo) : []
     const total = typeof data?.total_count === 'number' ? data.total_count : items.length
-    return { items, total, page, perPage, hasMore: page * perPage < total, mode: 'search' }
+    // The search endpoint reports its own rate limit, which differs from the core
+    // one; reporting it lets the panel explain a 403 that is throttling.
+    return { items, total, page, perPage, hasMore: page * perPage < total, mode: 'search', rateLimit: rateLimitOf(headers) }
   }
 
   const params = new URLSearchParams({
@@ -342,11 +344,19 @@ export async function listRepositories(input) {
     per_page: String(perPage),
     page: String(page),
   })
-  const { data } = await request({ token: input.token, path: `/user/repos?${params}`, signal: input.signal })
+  const { data, headers } = await request({ token: input.token, path: `/user/repos?${params}`, signal: input.signal })
   const all = Array.isArray(data) ? data.map(shapeRepo) : []
   const items = input.includeForks ? all : all.filter((repo) => !repo.fork)
   // `/user/repos` reports no total; a full page means more rows may exist.
-  return { items, total: null, page, perPage, hasMore: all.length >= perPage, mode: 'list' }
+  return {
+    items,
+    total: null,
+    page,
+    perPage,
+    hasMore: all.length >= perPage,
+    mode: 'list',
+    rateLimit: rateLimitOf(headers),
+  }
 }
 
 /**

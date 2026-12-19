@@ -92,6 +92,8 @@ window.__ModuleLoader__.load({
       'repo.emptyAll': '这个账号下还没有仓库。',
       'repo.loaded': '已加载 {n} 个',
       'repo.total': '共 {n} 个',
+      'rate.remaining': 'API 剩余 {n}',
+      'rate.low': 'API 余额偏低：{n}',
       'repo.private': '私有',
       'repo.public': '公开',
       'repo.internal': '内部',
@@ -213,6 +215,8 @@ window.__ModuleLoader__.load({
       'repo.emptyAll': 'This account has no repositories yet.',
       'repo.loaded': '{n} loaded',
       'repo.total': '{n} total',
+      'rate.remaining': 'API remaining {n}',
+      'rate.low': 'API quota low: {n}',
       'repo.private': 'Private',
       'repo.public': 'Public',
       'repo.internal': 'Internal',
@@ -1264,6 +1268,7 @@ window.__ModuleLoader__.load({
       const [direction, setDirection] = useState('desc')
       const [includeForks, setIncludeForks] = useState(false)
       const [notice, setNotice] = useState('')
+      const [rateLimit, setRateLimit] = useState(null)
       const [dialog, setDialog] = useState(null)
       const [accessBusy, setAccessBusy] = useState(false)
 
@@ -1306,6 +1311,9 @@ window.__ModuleLoader__.load({
           setPage(result.page)
           setHasMore(Boolean(result.hasMore))
           setTotal(typeof result.total === 'number' ? result.total : null)
+          // GitHub reports the remaining quota on every response; showing it is
+          // what separates "no permission" from "throttled" when a 403 arrives.
+          setRateLimit(result.rateLimit ?? null)
         } catch (failure) {
           setError(failure)
         } finally {
@@ -1474,7 +1482,17 @@ window.__ModuleLoader__.load({
 
           h('div', { className: 'gh-toolbar', style: { justifyContent: 'space-between' } },
             h('span', { className: 'gh-hint' },
-              total !== null ? t('repo.total', { n: total }) : t('repo.loaded', { n: repos.length })),
+              total !== null ? t('repo.total', { n: total }) : t('repo.loaded', { n: repos.length }),
+              rateLimit && typeof rateLimit.remaining === 'number'
+                ? h('span', {
+                  style: {
+                    marginLeft: 10,
+                    color: rateLimit.remaining <= 100 ? 'var(--dsw-alias-state-warn-primary)' : undefined,
+                  },
+                }, rateLimit.remaining <= 100
+                  ? t('rate.low', { n: rateLimit.remaining })
+                  : t('rate.remaining', { n: rateLimit.remaining }))
+                : null),
             hasMore
               ? h(Button, {
                 variant: 'outline', disabled: loadingMore,
