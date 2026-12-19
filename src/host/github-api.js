@@ -560,6 +560,72 @@ export async function publishFiles(input) {
 }
 
 /**
+ * A tag name that Git will accept as a ref, kept flat (no slashes).
+ *
+ * Stricter than Git's own rules on purpose: a version tag is what installers pin
+ * to, so a name that merely happens to be legal but reads oddly (dots, `..`) is
+ * refused instead of creating a confusing release.
+ */
+const TAG_NAME_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/
+
+export function assertTagName(value) {
+  const name = typeof value === 'string' ? value.trim() : ''
+  const bad = !TAG_NAME_RE.test(name) || name.includes('..') || name.endsWith('.') || name.endsWith('.lock')
+  if (bad) {
+    throw new GitHubError(
+      'Invalid tag name: use letters, digits, dot, dash or underscore, and no ".." (for example v1.2.0).',
+      { kind: 'bad-request' },
+    )
+  }
+  return name
+}
+
+/**
+ * Create a lightweight tag on a commit.
+ *
+ * Annotated tags would need a tagger identity this plugin has no business
+ * inventing, and a lightweight tag is exactly what an installer pins to
+ * (`…/dsh-github-repos#v1.2.0`). Creating a tag that already exists reports the
+ * existing ref instead of failing, so re-running is safe.
+ */
+export async function createTag(input) {
+  assertSlug(input.owner, 'owner')
+  assertSlug(input.repo, 'repository name')
+  const name = assertTagName(input.name)
+  const base = `/repos/${input.owner}/${input.repo}`
+
+  const { data: repoInfo } = await request({ token: input.token, path: base, signal: input.signal })
+  const branch = typeof input.branch === 'string' && input.branch.length > 0
+    ? input.branch
+    : (typeof repoInfo?.default_branch === 'string' ? repoInfo.default_branch : 'main')
+
+  let sha = typeof input.sha === 'string' && /^[0-9a-f]{7,40}$/i.test(input.sha) ? input.sha : undefined
+  if (sha === undefined) {
+    const { data: ref } = await request({ token: input.token, path: `${base}/git/ref/heads/${branch}`, signal: input.signal })
+    sha = typeof ref?.object?.sha === 'string' ? ref.object.sha : undefined
+  }
+  if (sha === undefined) {
+    throw new GitHubError(`Could not resolve the head of "${branch}" to tag.`, { kind: 'bad-response' })
+  }
+
+  try {
+    const { data: existing } = await request({ token: input.token, path: `${base}/git/ref/tags/${name}`, signal: input.signal })
+    return { created: false, name, sha: typeof existing?.object?.sha === 'string' ? existing.object.sha : sha, branch }
+  } catch (error) {
+    if (!(error instanceof GitHubError) || (error.status !== 404 && error.status !== 422)) throw error
+  }
+
+  const { data: ref } = await request({
+    token: input.token,
+    path: `${base}/git/refs`,
+    method: 'POST',
+    body: { ref: `refs/tags/${name}`, sha },
+    signal: input.signal,
+  })
+  return { created: true, name, sha: typeof ref?.object?.sha === 'string' ? ref.object.sha : sha, branch }
+}
+
+/**
  * Delete a repository.
  *
  * Requires the `delete_repo` scope on a classic token, or the Administration

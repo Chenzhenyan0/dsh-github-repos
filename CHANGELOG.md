@@ -1,0 +1,76 @@
+# Changelog
+
+**English** | [中文](CHANGELOG.zh.md)
+
+Notable changes to this bundle. Each version is tagged in the repository, so an
+install can pin one: `…/dsh-github-repos#v1.2.0`.
+
+## 1.2.0 — 2026-12-19
+
+### Added
+
+- A `tag` action on the agent tool: create a lightweight release tag on a branch
+  head through the Git Data API, so a release can be cut from a machine whose Git
+  transport does not work. Re-running it reports the existing tag instead of
+  failing.
+- This changelog, in both languages.
+
+## 1.1.0 — 2026-12-19
+
+### Added
+
+- In-panel repository view: clicking a repository name opens its header stats, its
+  README rendered as Markdown, and a browsable file tree with text previews,
+  instead of a browser tab.
+- **Starred** tab, newest star first.
+- **Trending** board with 24h / week / month / quarter / year / all-time windows.
+
+### Changed
+
+- The external GitHub link moved from the repository name into the row actions.
+
+### Fixed
+
+- The pull-request link used `target="blank"`, which opens a named window rather
+  than a new tab.
+
+### Notes
+
+- Trending ranks repositories **created** inside the window by star count. GitHub
+  publishes no star velocity, so this is deliberately not presented as a
+  "gained the most stars" board.
+
+## 1.0.2 — 2026-12-19
+
+### Added
+
+- The list footer shows the remaining GitHub API quota, in the warning colour at
+  100 or fewer, so a `403` is not mistaken for a missing permission.
+
+## 1.0.1 — 2026-12-19
+
+### Added
+
+- `scripts/validate.mjs` and a CI workflow covering manifest, exports, locales,
+  icon, a hardcoded-credential scan, and the module tests.
+- Tests for the agent permission gate and the publish collector — both behaviours
+  fail silently, so they needed to live in the repository.
+
+### Changed
+
+- Publishing creates blobs four at a time, and a branch that moved mid-publish is
+  reported as a conflict rather than a bare `422`.
+
+## 1.0.0 — 2026-12-18
+
+### Added
+
+- Sidebar entry and panel. Connect with a GitHub OAuth device flow or a personal
+  access token; both are validated before being stored, and tokens live in the DSH
+  credential store without ever reaching the browser.
+- Repository list with search, sort and paging; create, edit, archive and delete.
+- Agent tool `github_repos`, gated by four Host-enforced capability switches that
+  deny by default.
+- `publish`: write a local directory into a repository as one commit through the
+  Git Data API, including bootstrapping an empty repository.
+- README and installation guide in both languages, with a CI badge.

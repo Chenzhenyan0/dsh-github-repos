@@ -8,6 +8,7 @@
 import {
   GitHubError,
   createRepository,
+  createTag,
   deleteRepository,
   getRepositoryContents,
   getRepositoryReadme,
@@ -62,6 +63,7 @@ const ACTIONS = new Set([
   'repos.archive',
   'repos.delete',
   'repos.publish',
+  'repos.tag',
   'repos.readme',
   'repos.contents',
   'starred.list',
@@ -346,6 +348,18 @@ export async function dispatch(ctx, action, payload) {
         message,
       })
       return { ...result, published: files.length, skipped }
+    }
+
+    case 'repos.tag': {
+      const token = await usableToken(ctx)
+      return createTag({
+        token,
+        owner: requireString(input.owner, 'Owner'),
+        repo: requireString(input.repo, 'Repository'),
+        name: requireString(input.name, 'Tag name', { max: 64 }),
+        branch: typeof input.branch === 'string' ? input.branch : undefined,
+        sha: typeof input.sha === 'string' ? input.sha : undefined,
+      })
     }
 
     default:

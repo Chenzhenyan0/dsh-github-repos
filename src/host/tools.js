@@ -22,6 +22,7 @@ const ACTION_CAPABILITY = {
   unarchive: 'update',
   delete: 'delete',
   publish: 'update',
+  tag: 'update',
 }
 
 /** Human wording for a refused capability, reused in the denial text. */
@@ -62,14 +63,14 @@ export function createGithubTool(ctx) {
   return {
     name: 'github_repos',
     description:
-      'Work with the signed-in user\'s own GitHub repositories: list and filter them, read one repository, create a repository, edit its description/homepage/visibility, archive or unarchive it, delete it, or publish a local directory into one as a single commit. '
+      'Work with the signed-in user\'s own GitHub repositories: list and filter them, read one repository, create a repository, edit its description/homepage/visibility, archive or unarchive it, delete it, publish a local directory into one as a single commit, or tag a commit as a release. '
       + 'The user grants each capability separately in the GitHub repositories panel; a capability that is off is refused, so retrying the same call does not help.',
     parameters: {
       type: 'object',
       properties: {
         action: {
           type: 'string',
-          enum: ['list', 'get', 'create', 'update', 'archive', 'unarchive', 'delete', 'publish'],
+          enum: ['list', 'get', 'create', 'update', 'archive', 'unarchive', 'delete', 'publish', 'tag'],
           description: 'Operation to perform.',
         },
         query: { type: 'string', description: 'list: free-text filter over name and description.' },
@@ -99,6 +100,10 @@ export function createGithubTool(ctx) {
         message: {
           type: 'string',
           description: 'publish: commit message.',
+        },
+        tagName: {
+          type: 'string',
+          description: 'tag: tag name to create, such as v1.2.0. Creating an existing tag reports it instead of failing.',
         },
       },
       required: ['action'],
@@ -224,6 +229,20 @@ export function createGithubTool(ctx) {
               text:
                 `Published ${result.published} files to ${input.owner}/${input.repo} `
                 + `on branch "${result.branch}" (${what}).${skipped}`,
+            }
+          }
+          case 'tag': {
+            const result = await dispatch(ctx, 'repos.tag', {
+              owner: input.owner,
+              repo: input.repo,
+              name: input.tagName,
+              branch: input.branch,
+            })
+            return {
+              ok: true,
+              text: result.created
+                ? `Created tag "${result.name}" on ${input.owner}/${input.repo} at ${String(result.sha).slice(0, 7)}.`
+                : `Tag "${result.name}" already exists on ${input.owner}/${input.repo} at ${String(result.sha).slice(0, 7)}; nothing changed.`,
             }
           }
           default:

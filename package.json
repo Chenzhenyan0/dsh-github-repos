@@ -1,6 +1,6 @@
 {
   "name": "@local/github-repos",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "private": true,
   "type": "module",
   "license": "MIT",
@@ -28,7 +28,7 @@
   },
   "scripts": {
     "check": "node scripts/validate.mjs",
-    "test": "node test/permission-gate.mjs && node test/collect-files.mjs && node test/periods.mjs"
+    "test": "node test/permission-gate.mjs && node test/collect-files.mjs && node test/periods.mjs && node test/tags.mjs"
   },
   "files": [
     "index.js",
@@ -43,6 +43,8 @@
     "README.zh.md",
     "INSTALL.md",
     "INSTALL.zh.md",
+    "CHANGELOG.md",
+    "CHANGELOG.zh.md",
     "LICENSE"
   ],
   "engines": {

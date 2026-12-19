@@ -21,6 +21,16 @@ https://github.com/Chenzhenyan0/dsh-github-repos
 安装器把它当作 Git 规格（不是 npm 包名），从仓库根目录装这份 bundle；仓库需公开、分支
 `main` 上要有代码。详见 [INSTALL.zh.md](INSTALL.zh.md#一键安装官方入口推荐)。
 
+### 钉版本
+
+每个发布版本都打了 tag，安装可以钉到某一版而不必跟 `main`：
+
+```
+https://github.com/Chenzhenyan0/dsh-github-repos#v1.2.0
+```
+
+版本说明见 [CHANGELOG.zh.md](CHANGELOG.zh.md)。
+
 所有与 GitHub 的通信都发生在 DSH 的 Host 进程里。浏览器侧永远拿不到令牌：它只请求 Host
 执行一次操作，拿回结果，外加一个形如 `ghp_…4f2a` 的四位预览，用来区分两个已保存的令牌。
 
@@ -191,7 +201,7 @@ Administration 写权限（fine-grained / App）时拒绝。插件在任何时�
 |---|---|---|
 | 允许访问 | 列出、搜索与读取仓库 | `list`、`get` |
 | 允许创建 | 创建仓库 | `create` |
-| 允许修改 | 编辑描述/主页/可见性、归档、取消归档、把本地目录发布为一次提交 | `update`、`archive`、`unarchive`、`publish` |
+| 允许修改 | 编辑描述/主页/可见性、归档、取消归档、把本地目录发布为一次提交、打个发布 tag | `update`、`archive`、`unarchive`、`publish`、`tag` |
 | 允许删除 | 删除仓库 | `delete` |
 
 这个设计带来几点后果：
@@ -273,4 +283,5 @@ test/*.mjs            权限闸门与发布收集器的断言
 icon.svg              36x36 分支图标记
 README.md / README.zh.md   本文件（英 / 中）
 INSTALL.md / INSTALL.zh.md 安装教程（英 / 中）
+CHANGELOG.md / CHANGELOG.zh.md 变更记录（英 / 中）
 ```

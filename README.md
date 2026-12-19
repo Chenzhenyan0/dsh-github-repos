@@ -25,6 +25,16 @@ bundle from the repository root; the repository must be public and `main` must
 already have code. See
 [INSTALL.md](INSTALL.md#quick-install-official-entry-point-recommended).
 
+### Pinned versions
+
+Every release is tagged, so an install can pin one instead of tracking `main`:
+
+```
+https://github.com/Chenzhenyan0/dsh-github-repos#v1.2.0
+```
+
+Releases are described in [CHANGELOG.md](CHANGELOG.md).
+
 Everything that talks to GitHub runs in the DSH Host process. The browser half
 never receives a token: it asks the Host to perform an operation and gets back
 only the result, plus a four-character preview such as `ghp_…4f2a` so you can
@@ -227,7 +237,7 @@ until you allow it. The panel shows four switches under **Agent (DSH) access**:
 |---|---|---|
 | Allow access | List, search and read repositories | `list`, `get` |
 | Allow creating | Create a repository | `create` |
-| Allow editing | Edit description/homepage/visibility, archive, unarchive, publish a local directory as one commit | `update`, `archive`, `unarchive`, `publish` |
+| Allow editing | Edit description/homepage/visibility, archive, unarchive, publish a local directory as one commit, tag a release | `update`, `archive`, `unarchive`, `publish`, `tag` |
 | Allow deleting | Delete a repository | `delete` |
 
 What follows from that design:
@@ -329,4 +339,6 @@ icon.svg              36x36 branch mark
 README.zh.md          this document in Chinese
 INSTALL.md            installation guide (English)
 INSTALL.zh.md         installation guide (Chinese)
+CHANGELOG.md          release notes (English)
+CHANGELOG.zh.md       release notes (Chinese)
 ```
