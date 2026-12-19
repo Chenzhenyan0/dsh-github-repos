@@ -92,6 +92,10 @@ bundle selection correctly; hand edits tend to fight with other profile changes.
 3. Open the row: the centre column should show the **Connect GitHub** screen
    (not blank, not a 401).
 
+After connecting, the panel has three tabs — **My repos**, **Starred**, and
+**Trending** — and clicking a repository name opens its README and file tree
+inside DSH rather than a browser tab.
+
 > `DSH refused this panel's request (401)` means the page did not carry the owner
 > session credential. Refresh once; if it persists, the deployment's page
 > authentication and its route authentication disagree, and the route needs its

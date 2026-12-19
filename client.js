@@ -78,6 +78,30 @@ window.__ModuleLoader__.load({
       'agent.deleteDesc': '删除仓库，不可撤销；执行时仍需重复仓库名确认。',
       'repo.search': '搜索仓库',
       'repo.searchPlaceholder': '名称或描述…',
+      'tab.mine': '我的仓库',
+      'tab.starred': '我 Star 的',
+      'tab.trending': '热门榜',
+      'tab.trendingNote': 'GitHub 不提供 star 增速，所以「热门」= 该时间窗内新建的仓库按 star 排序。',
+      'period.day': '日',
+      'period.week': '周',
+      'period.month': '月',
+      'period.quarter': '季',
+      'period.year': '年',
+      'period.all': '总榜',
+      'detail.back': '返回列表',
+      'detail.loading': '正在加载仓库内容…',
+      'detail.readme': 'README',
+      'detail.noReadme': '这个仓库没有 README。',
+      'detail.files': '文件',
+      'detail.root': '根目录',
+      'detail.fileTooLarge': '文件过大，未预览。',
+      'detail.binary': '二进制文件，未预览。',
+      'detail.truncated': '预览已截断。',
+      'detail.imageLink': '[图片]',
+      'detail.openFile': '在 GitHub 打开此文件',
+      'detail.emptyDir': '这个目录是空的。',
+      'repo.emptyStarred': '你还没有 Star 任何仓库。',
+      'repo.emptyTrend': '该时间窗内没有符合条件的仓库。',
       'repo.sort': '排序',
       'repo.sort.updated': '最近更新',
       'repo.sort.pushed': '最近推送',
@@ -201,6 +225,30 @@ window.__ModuleLoader__.load({
       'agent.deleteDesc': 'Delete a repository. Irreversible; the exact name must still be repeated as confirmation.',
       'repo.search': 'Search repositories',
       'repo.searchPlaceholder': 'Name or description…',
+      'tab.mine': 'My repos',
+      'tab.starred': 'Starred',
+      'tab.trending': 'Trending',
+      'tab.trendingNote': 'GitHub exposes no star velocity, so "trending" here means repositories created inside the window, ranked by stars.',
+      'period.day': '24h',
+      'period.week': 'Week',
+      'period.month': 'Month',
+      'period.quarter': 'Quarter',
+      'period.year': 'Year',
+      'period.all': 'All time',
+      'detail.back': 'Back to list',
+      'detail.loading': 'Loading repository contents…',
+      'detail.readme': 'README',
+      'detail.noReadme': 'This repository has no README.',
+      'detail.files': 'Files',
+      'detail.root': 'root',
+      'detail.fileTooLarge': 'File too large to preview.',
+      'detail.binary': 'Binary file, not previewed.',
+      'detail.truncated': 'Preview truncated.',
+      'detail.imageLink': '[image]',
+      'detail.openFile': 'Open this file on GitHub',
+      'detail.emptyDir': 'This directory is empty.',
+      'repo.emptyStarred': 'No starred repositories yet.',
+      'repo.emptyTrend': 'No repositories match in this window.',
       'repo.sort': 'Sort',
       'repo.sort.updated': 'Recently updated',
       'repo.sort.pushed': 'Recently pushed',
@@ -361,6 +409,9 @@ window.__ModuleLoader__.load({
 .gh-repoName { font-size: 14px; font-weight: 500; line-height: 20px; color: var(--dsw-alias-label-primary);
   text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
 .gh-repoName:hover { text-decoration: underline; }
+.gh-nameButton { border: 0; padding: 0; background: transparent; font: inherit;
+  font-size: 14px; font-weight: 500; line-height: 20px; text-align: start; cursor: pointer;
+  color: var(--dsw-alias-label-primary); }
 .gh-desc { font-size: 13px; line-height: 18px; color: var(--dsw-alias-label-tertiary);
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .gh-meta { display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
@@ -428,6 +479,55 @@ window.__ModuleLoader__.load({
 .gh-tab:focus-visible { outline: var(--dsw-focus-ring-width, 2px) solid var(--dsw-alias-state-business-primary); outline-offset: 1px; }
 
 .gh-creds { display: flex; flex-direction: column; gap: 8px; }
+.gh-tabbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.gh-chips { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.gh-chip { height: 26px; padding: 0 10px; border: 0.5px solid var(--dsw-alias-border-l3);
+  border-radius: 999px; background: transparent; color: var(--dsw-alias-label-secondary);
+  font: inherit; font-size: 12px; cursor: pointer; }
+.gh-chip[aria-pressed='true'] { background: var(--dsw-alias-brand-primary);
+  border-color: var(--dsw-alias-brand-primary); color: var(--dsw-alias-label-primary-foreground); }
+.gh-chip:focus-visible { outline: var(--dsw-focus-ring-width, 2px) solid var(--dsw-alias-state-business-primary); outline-offset: 2px; }
+.gh-back { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px;
+  border: 0.5px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-sm);
+  background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-secondary);
+  font: inherit; font-size: 12px; cursor: pointer; }
+@media (hover: hover) { .gh-back:hover { background: var(--dsw-alias-interactive-bg-hover); } }
+.gh-stats { display: flex; gap: 16px; flex-wrap: wrap; font-size: 12px; color: var(--dsw-alias-label-tertiary); }
+.gh-crumbs { display: flex; align-items: center; gap: 4px; flex-wrap: wrap;
+  font-size: 12px; color: var(--dsw-alias-label-tertiary); }
+.gh-crumb { border: 0; background: transparent; padding: 0; font: inherit; font-size: 12px;
+  color: var(--dsw-alias-brand-primary); cursor: pointer; }
+.gh-crumb[disabled] { color: var(--dsw-alias-label-secondary); cursor: default; }
+.gh-fileRow { display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 8px;
+  border: 0; border-radius: var(--dsw-radius-sm); background: transparent;
+  font: inherit; font-size: 13px; color: var(--dsw-alias-label-primary);
+  cursor: pointer; text-align: start; }
+@media (hover: hover) { .gh-fileRow:hover { background: var(--dsw-alias-interactive-bg-hover); } }
+.gh-fileType { flex: 0 0 auto; width: 34px; font-size: 11px; color: var(--dsw-alias-label-tertiary); }
+.gh-fileName { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gh-fileSize { flex: 0 0 auto; font-size: 11px; color: var(--dsw-alias-label-tertiary); }
+.gh-md { font-size: 13px; line-height: 20px; color: var(--dsw-alias-label-primary); }
+.gh-md > * { margin: 0 0 8px; }
+.gh-md > *:last-child { margin-bottom: 0; }
+.gh-md h1, .gh-md h2, .gh-md h3, .gh-md h4 { font-weight: 600; line-height: 1.3; margin-top: 14px; }
+.gh-md h1 { font-size: 18px; } .gh-md h2 { font-size: 16px; }
+.gh-md h3 { font-size: 14px; } .gh-md h4 { font-size: 13px; }
+.gh-md code { font-family: var(--ds-font-family-code, ui-monospace, Consolas, monospace);
+  font-size: 12px; padding: 1px 4px; border-radius: var(--dsw-radius-xs);
+  background: var(--dsw-alias-bg-layer-3); }
+.gh-md pre { overflow-x: auto; padding: 10px 12px; border-radius: var(--dsw-radius-md);
+  background: var(--dsw-alias-bg-layer-3); border: 0.5px solid var(--dsw-alias-border-l2); }
+.gh-md pre code { padding: 0; background: transparent; font-size: 12px; line-height: 18px; }
+.gh-md blockquote { margin-left: 0; padding-left: 10px;
+  border-left: 2px solid var(--dsw-alias-border-l3); color: var(--dsw-alias-label-secondary); }
+.gh-md ul, .gh-md ol { padding-left: 20px; }
+.gh-md a { color: var(--dsw-alias-brand-primary); }
+.gh-md hr { border: 0; border-top: 0.5px solid var(--dsw-alias-border-l2); margin: 12px 0; }
+.gh-pre { margin: 0; max-height: 420px; overflow: auto; padding: 10px 12px;
+  border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-layer-3);
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  font-family: var(--ds-font-family-code, ui-monospace, Consolas, monospace);
+  font-size: 12px; line-height: 18px; white-space: pre; }
 .gh-agentRows { display: flex; flex-direction: column; }
 .gh-agentRow { display: flex; align-items: center; gap: 12px; padding: 10px 0; }
 .gh-agentRow + .gh-agentRow { border-top: 0.5px solid var(--dsw-alias-border-l1); }
@@ -1031,14 +1131,16 @@ window.__ModuleLoader__.load({
       return h('span', { className: `gh-badge${repo.private ? ' gh-badge-private' : ''}` }, label)
     }
 
-    function RepoRow({ repo, t, onEdit, onArchive, onDelete }) {
+    function RepoRow({ repo, t, onOpen, onEdit, onArchive, onDelete }) {
       const [open, setOpen] = useState(false)
       return h('li', null,
         h('div', { className: 'gh-row' },
           h('div', { className: 'gh-rowMain' },
             h('div', { className: 'gh-rowTop' },
-              h('a', {
-                className: 'gh-repoName', href: repo.htmlUrl, target: '_blank', rel: 'noreferrer noopener',
+              // The name opens the in-panel view; the external link stays in the
+              // row actions so GitHub is still one click away.
+              h('button', {
+                type: 'button', className: 'gh-repoName gh-nameButton', onClick: onOpen,
               }, repo.fullName),
               h(VisibilityBadge, { repo, t }),
               repo.archived ? h('span', { className: 'gh-badge gh-badge-archived' }, t('repo.archived')) : null,
@@ -1052,6 +1154,11 @@ window.__ModuleLoader__.load({
               h('span', { className: 'gh-metaItem' }, `${t('repo.stars')} ${repo.stargazers}`),
               h('span', { className: 'gh-metaItem' }, `${t('repo.updated')} ${formatDate(repo.updatedAt)}`))),
           h('div', { className: 'gh-actions' },
+            h('a', {
+              className: 'gh-btn gh-btn-ghost gh-btn-sm',
+              style: { textDecoration: 'none' },
+              href: repo.htmlUrl, target: '_blank', rel: 'noreferrer noopener',
+            }, t('repo.open')),
             h(Button, { variant: 'ghost', size: 'sm', onClick: () => setOpen((v) => !v) },
               open ? t('repo.hideDetail') : t('repo.detail')),
             h(Button, { variant: 'ghost', size: 'sm', onClick: () => onEdit(repo) }, t('repo.edit')),
@@ -1089,7 +1196,7 @@ window.__ModuleLoader__.load({
                 }, t('repo.issues')),
                 ' · ',
                 h('a', {
-                  href: `${repo.htmlUrl}/pulls`, target: 'blank', rel: 'noreferrer noopener',
+                  href: `${repo.htmlUrl}/pulls`, target: '_blank', rel: 'noreferrer noopener',
                   style: { color: 'var(--dsw-alias-brand-primary)' },
                 }, t('repo.pulls')))))
           : null)
@@ -1251,6 +1358,365 @@ window.__ModuleLoader__.load({
         }))))
     }
 
+    // ------------------------------------------------------------ markdown
+
+    /**
+     * One read-only row in the starred or trending board.
+     *
+     * These repositories are not the user's, so no edit/archive/delete actions
+     * appear: the row opens the in-panel view or the GitHub page.
+     */
+    function BoardRow({ repo, t, onOpen }) {
+      return h('li', null,
+        h('div', { className: 'gh-row' },
+          h('div', { className: 'gh-rowMain' },
+            h('div', { className: 'gh-rowTop' },
+              h('button', {
+                type: 'button', className: 'gh-repoName gh-nameButton', onClick: onOpen,
+              }, repo.fullName),
+              h(VisibilityBadge, { repo, t }),
+              repo.archived ? h('span', { className: 'gh-badge gh-badge-archived' }, t('repo.archived')) : null),
+            h('span', { className: 'gh-desc' }, repo.description || t('repo.noDescription')),
+            h('div', { className: 'gh-meta' },
+              repo.language
+                ? h('span', { className: 'gh-metaItem' },
+                  h('span', { className: 'gh-dot', 'aria-hidden': 'true' }), repo.language)
+                : null,
+              h('span', { className: 'gh-metaItem' }, `${t('repo.stars')} ${repo.stargazers}`),
+              h('span', { className: 'gh-metaItem' }, `${t('repo.updated')} ${formatDate(repo.updatedAt)}`))),
+          h('div', { className: 'gh-actions' },
+            h(Button, { variant: 'ghost', size: 'sm', onClick: onOpen }, t('repo.detail')),
+            h('a', {
+              className: 'gh-btn gh-btn-ghost gh-btn-sm',
+              style: { textDecoration: 'none' },
+              href: repo.htmlUrl, target: '_blank', rel: 'noreferrer noopener',
+            }, t('repo.open')))))
+    }
+
+    /**
+     * Inline markdown: code, bold, italic, links. Built as React nodes, never as
+     * HTML, so a README cannot inject markup into the panel.
+     */
+    function renderInline(text, t) {
+      const pattern = /(`[^`\n]+`|\*\*[^*\n]+\*\*|\*[^*\n]+\*|!\[[^\]]*\]\([^)\s]+\)|\[[^\]\n]+\]\([^)\s]+\))/g
+      const nodes = []
+      let last = 0
+      let match
+      let index = 0
+      while ((match = pattern.exec(text)) !== null) {
+        if (match.index > last) nodes.push(text.slice(last, match.index))
+        const token = match[0]
+        const key = `inline-${index++}`
+        if (token.startsWith('`')) {
+          nodes.push(h('code', { key }, token.slice(1, -1)))
+        } else if (token.startsWith('**')) {
+          nodes.push(h('strong', { key }, token.slice(2, -2)))
+        } else if (token.startsWith('![')) {
+          // Images are shown as a labelled placeholder: loading remote images
+          // would let a README fetch from arbitrary hosts and could be huge.
+          const alt = token.slice(2, token.indexOf(']'))
+          nodes.push(h('span', { key, className: 'gh-hint' }, `${t('detail.imageLink')} ${alt}`))
+        } else if (token.startsWith('[')) {
+          const close = token.indexOf(']')
+          nodes.push(h('a', {
+            key,
+            href: token.slice(close + 2, -1),
+            target: '_blank',
+            rel: 'noreferrer noopener',
+          }, token.slice(1, close)))
+        } else {
+          nodes.push(h('em', { key }, token.slice(1, -1)))
+        }
+        last = pattern.lastIndex
+      }
+      if (last < text.length) nodes.push(text.slice(last))
+      return nodes
+    }
+
+    /**
+     * Block markdown, enough for READMEs: headings, fences, lists, quotes, rules.
+     * Tables are left as their source lines rather than guessed at.
+     */
+    function renderMarkdown(text, t) {
+      const lines = String(text ?? '').split(/\r?\n/)
+      const blocks = []
+      let i = 0
+      let key = 0
+      const nextKey = () => `block-${key++}`
+      while (i < lines.length) {
+        const line = lines[i]
+        if (/^\s*$/.test(line)) { i++; continue }
+
+        if (/^```/.test(line)) {
+          const code = []
+          i++
+          while (i < lines.length && !/^```/.test(lines[i])) { code.push(lines[i]); i++ }
+          i++
+          blocks.push(h('pre', { key: nextKey() }, h('code', null, code.join('\n'))))
+          continue
+        }
+        const heading = /^(#{1,4})\s+(.*)$/.exec(line)
+        if (heading) {
+          blocks.push(h(`h${heading[1].length}`, { key: nextKey() }, renderInline(heading[2], t)))
+          i++
+          continue
+        }
+        if (/^\s*(?:-{3,}|\*{3,}|_{3,})\s*$/.test(line)) {
+          blocks.push(h('hr', { key: nextKey() }))
+          i++
+          continue
+        }
+        if (/^\s*>\s?/.test(line)) {
+          const quote = []
+          while (i < lines.length && /^\s*>\s?/.test(lines[i])) {
+            quote.push(lines[i].replace(/^\s*>\s?/, ''))
+            i++
+          }
+          blocks.push(h('blockquote', { key: nextKey() },
+            quote.map((entry, n) => h('div', { key: n }, renderInline(entry, t)))))
+          continue
+        }
+        const bullet = /^\s*[-*+]\s+/
+        const numbered = /^\s*\d+[.)]\s+/
+        if (bullet.test(line) || numbered.test(line)) {
+          const ordered = numbered.test(line)
+          const marker = ordered ? numbered : bullet
+          const items = []
+          while (i < lines.length && marker.test(lines[i])) {
+            items.push(lines[i].replace(marker, ''))
+            i++
+          }
+          blocks.push(h(ordered ? 'ol' : 'ul', { key: nextKey() },
+            items.map((entry, n) => h('li', { key: n }, renderInline(entry, t)))))
+          continue
+        }
+        const paragraph = []
+        const startsBlock = (value) => /^\s*$/.test(value) || /^```/.test(value) || /^#{1,4}\s/.test(value)
+          || bullet.test(value) || numbered.test(value) || /^\s*>\s?/.test(value)
+        while (i < lines.length && !startsBlock(lines[i])) { paragraph.push(lines[i]); i++ }
+        if (paragraph.length === 0) { i++; continue }
+        blocks.push(h('p', { key: nextKey() },
+          paragraph.map((entry, n) => h(React.Fragment, { key: n },
+            renderInline(entry, t),
+            n < paragraph.length - 1 ? h('br') : null))))
+      }
+      return blocks
+    }
+
+    // --------------------------------------------------------------- detail
+
+    const PAGE_SIZE = 20
+    const PERIOD_KEYS = ['day', 'week', 'month', 'quarter', 'year', 'all']
+
+    /** Window selector for the trending board. */
+    function PeriodChips({ value, onChange, t }) {
+      return h('div', { className: 'gh-chips', role: 'group', 'aria-label': t('tab.trending') },
+        PERIOD_KEYS.map((period) => h('button', {
+          key: period,
+          type: 'button',
+          className: 'gh-chip',
+          'aria-pressed': value === period ? 'true' : 'false',
+          onClick: () => onChange(period),
+        }, t(`period.${period}`))))
+    }
+
+    /**
+     * In-panel repository view: header, README, and a browsable file tree.
+     *
+     * Everything is fetched through the Host, so a private repository reads the
+     * same way a public one does and the panel never talks to GitHub directly.
+     */
+    function RepoDetail({ target, t, canManage, onBack, onEdit, onArchive, onDelete }) {
+      const [repo, setRepo] = useState(null)
+      // undefined = still loading, null = the repository has no README
+      const [readme, setReadme] = useState(undefined)
+      const [dirPath, setDirPath] = useState('')
+      const [listing, setListing] = useState(null)
+      const [preview, setPreview] = useState(null)
+      const [error, setError] = useState(null)
+
+      useEffect(() => {
+        let cancelled = false
+        setRepo(null)
+        setReadme(undefined)
+        setError(null)
+        const run = async () => {
+          try {
+            const info = await call('repos.get', { owner: target.owner, repo: target.name })
+            if (!cancelled) setRepo(info)
+          } catch (failure) {
+            if (!cancelled) { setError(failure); setReadme(null) }
+            return
+          }
+          try {
+            const read = await call('repos.readme', { owner: target.owner, repo: target.name })
+            if (!cancelled) setReadme(read)
+          } catch (failure) {
+            if (!cancelled) { setReadme(null); setError(failure) }
+          }
+        }
+        run()
+        return () => { cancelled = true }
+      }, [target.owner, target.name])
+
+      useEffect(() => {
+        let cancelled = false
+        setListing(null)
+        setPreview(null)
+        const run = async () => {
+          try {
+            const result = await call('repos.contents', { owner: target.owner, repo: target.name, path: dirPath })
+            if (!cancelled) setListing(result)
+          } catch (failure) {
+            if (!cancelled) setError(failure)
+          }
+        }
+        run()
+        return () => { cancelled = true }
+      }, [target.owner, target.name, dirPath])
+
+      const openEntry = async (entry) => {
+        setError(null)
+        if (entry.type === 'dir') { setDirPath(entry.path); return }
+        try {
+          const result = await call('repos.contents', { owner: target.owner, repo: target.name, path: entry.path })
+          setPreview(result)
+        } catch (failure) {
+          setError(failure)
+        }
+      }
+
+      const segments = dirPath.split('/').filter(Boolean)
+      const crumbs = [h('button', {
+        key: 'root', type: 'button', className: 'gh-crumb', disabled: dirPath === '',
+        onClick: () => setDirPath(''),
+      }, t('detail.root'))]
+      segments.forEach((segment, index) => {
+        const path = segments.slice(0, index + 1).join('/')
+        crumbs.push(h('span', { key: `sep-${index}`, 'aria-hidden': 'true' }, '/'))
+        crumbs.push(h('button', {
+          key: `crumb-${index}`,
+          type: 'button',
+          className: 'gh-crumb',
+          disabled: index === segments.length - 1,
+          onClick: () => setDirPath(path),
+        }, segment))
+      })
+
+      return [
+        h('div', { key: 'head', className: 'gh-actions', style: { justifyContent: 'space-between' } },
+          h('button', { type: 'button', className: 'gh-back', onClick: onBack }, `← ${t('detail.back')}`),
+          h('div', { className: 'gh-actions' },
+            h(Button, {
+              variant: 'outline', size: 'sm',
+              onClick: () => window.open(target.htmlUrl ?? `https://github.com/${target.owner}/${target.name}`, '_blank', 'noopener'),
+            }, t('repo.open')),
+            canManage
+              ? h(Button, { variant: 'ghost', size: 'sm', onClick: () => onEdit(repo ?? target) }, t('repo.edit'))
+              : null,
+            canManage
+              ? h(Button, { variant: 'ghost', size: 'sm', onClick: () => onArchive(repo ?? target) },
+                (repo ?? target).archived ? t('repo.unarchive') : t('repo.archive'))
+              : null,
+            canManage
+              ? h(Button, { variant: 'ghost', size: 'sm', danger: true, onClick: () => onDelete(repo ?? target) }, t('repo.delete'))
+              : null)),
+
+        error ? h(ErrorBanner, { key: 'err', error, t }) : null,
+
+        h('div', { key: 'title', className: 'gh-card gh-card-pad' },
+          h('div', { className: 'gh-stack' },
+            h('div', { className: 'gh-rowTop' },
+              h('a', {
+                className: 'gh-repoName', href: target.htmlUrl ?? `https://github.com/${target.owner}/${target.name}`,
+                target: '_blank', rel: 'noreferrer noopener', style: { fontSize: 16 },
+              }, `${target.owner}/${target.name}`),
+              repo ? h(VisibilityBadge, { repo, t }) : null,
+              repo?.archived ? h('span', { className: 'gh-badge gh-badge-archived' }, t('repo.archived')) : null),
+            h('div', { className: 'gh-desc', style: { WebkitLineClamp: 'unset' } },
+              repo?.description || target.description || t('repo.noDescription')),
+            h('div', { className: 'gh-stats' },
+              h('span', { className: 'gh-metaItem' }, `${t('repo.stars')} ${repo?.stargazers ?? target.stargazers ?? 0}`),
+              h('span', { className: 'gh-metaItem' }, `${t('repo.forks')} ${repo?.forks ?? target.forks ?? 0}`),
+              h('span', { className: 'gh-metaItem' }, `${t('repo.branch')} ${repo?.defaultBranch ?? target.defaultBranch ?? '—'}`),
+              repo?.language ? h('span', { className: 'gh-metaItem' },
+                h('span', { className: 'gh-dot', 'aria-hidden': 'true' }), repo.language) : null,
+              h('span', { className: 'gh-metaItem' }, `${t('repo.updated')} ${formatDate(repo?.updatedAt ?? target.updatedAt)}`)),
+            h('div', { className: 'gh-actions' },
+              h('a', {
+                className: 'gh-btn gh-btn-outline gh-btn-sm', style: { textDecoration: 'none' },
+                href: `${target.htmlUrl ?? `https://github.com/${target.owner}/${target.name}`}/issues`,
+                target: '_blank', rel: 'noreferrer noopener',
+              }, t('repo.issues')),
+              h('a', {
+                className: 'gh-btn gh-btn-outline gh-btn-sm', style: { textDecoration: 'none' },
+                href: `${target.htmlUrl ?? `https://github.com/${target.owner}/${target.name}`}/pulls`,
+                target: '_blank', rel: 'noreferrer noopener',
+              }, t('repo.pulls'))))),
+
+        h('div', { key: 'readme', className: 'gh-card gh-card-pad' },
+          h('div', { className: 'gh-stack' },
+            h('span', { className: 'gh-label' }, t('detail.readme')),
+            readme === undefined
+              ? h('div', { className: 'gh-empty' },
+                h('span', { className: 'gh-spinner', 'aria-hidden': 'true' }),
+                h('span', { style: { marginLeft: 8 } }, t('detail.loading')))
+              : readme === null
+                ? h('p', { className: 'gh-hint' }, t('detail.noReadme'))
+                : h('div', { className: 'gh-md' },
+                  renderMarkdown(readme.text, t),
+                  readme.truncated ? h('p', { className: 'gh-hint' }, t('detail.truncated')) : null))),
+
+        h('div', { key: 'files', className: 'gh-card gh-card-pad' },
+          h('div', { className: 'gh-stack' },
+            h('div', { className: 'gh-actions', style: { justifyContent: 'space-between' } },
+              h('span', { className: 'gh-label' }, t('detail.files')),
+              h('div', { className: 'gh-crumbs' }, crumbs)),
+            listing === null
+              ? h('div', { className: 'gh-empty' },
+                h('span', { className: 'gh-spinner', 'aria-hidden': 'true' }),
+                h('span', { style: { marginLeft: 8 } }, t('detail.loading')))
+              : listing.kind === 'dir'
+                ? (listing.items.length === 0
+                  ? h('p', { className: 'gh-hint' }, t('detail.emptyDir'))
+                  : h('div', null, listing.items.map((entry) => h('button', {
+                    key: entry.path,
+                    type: 'button',
+                    className: 'gh-fileRow',
+                    onClick: () => openEntry(entry),
+                  },
+                  h('span', { className: 'gh-fileType', 'aria-hidden': 'true' }, entry.type === 'dir' ? 'DIR' : 'FILE'),
+                  h('span', { className: 'gh-fileName' }, entry.name),
+                  h('span', { className: 'gh-fileSize' },
+                    entry.type === 'dir' ? '›' : (entry.size === null ? '' : `${Math.round(entry.size / 1024)} KB`))))))
+                : h('p', { className: 'gh-hint' }, entryNote(listing, t)))),
+
+        preview
+          ? h('div', { key: 'preview', className: 'gh-card gh-card-pad' },
+            h('div', { className: 'gh-stack' },
+              h('div', { className: 'gh-actions', style: { justifyContent: 'space-between' } },
+                h('span', { className: 'gh-label' }, preview.path),
+                preview.htmlUrl
+                  ? h('a', {
+                    className: 'gh-btn gh-btn-outline gh-btn-sm', style: { textDecoration: 'none' },
+                    href: preview.htmlUrl, target: '_blank', rel: 'noreferrer noopener',
+                  }, t('detail.openFile'))
+                  : null),
+              preview.text
+                ? h('pre', { className: 'gh-pre' }, preview.text)
+                : h('p', { className: 'gh-hint' }, entryNote(preview, t)),
+              preview.truncated ? h('p', { className: 'gh-hint' }, t('detail.truncated')) : null))
+          : null,
+      ]
+    }
+
+    /** Explain why a file has no preview instead of showing an empty box. */
+    function entryNote(file, t) {
+      if (file?.tooLarge) return t('detail.fileTooLarge')
+      if (file?.binary) return t('detail.binary')
+      return t('detail.emptyDir')
+    }
+
     // ---------------------------------------------------------------- panel
 
     /** The panel: connect, or browse and manage repositories. */
@@ -1271,6 +1737,12 @@ window.__ModuleLoader__.load({
       const [rateLimit, setRateLimit] = useState(null)
       const [dialog, setDialog] = useState(null)
       const [accessBusy, setAccessBusy] = useState(false)
+      // Which list the panel shows; `detail` is an in-panel repository view that
+      // replaces the list rather than leaving DSH.
+      const [tab, setTab] = useState('mine')
+      const [period, setPeriod] = useState('week')
+      const [detail, setDetail] = useState(null)
+      const [board, setBoard] = useState({ items: [], page: 1, hasMore: false, loading: false, error: null, total: null })
 
       const connected = Boolean(state?.auth?.configured)
 
@@ -1391,6 +1863,39 @@ window.__ModuleLoader__.load({
       }
 
       const refresh = () => loadRepos({ nextPage: 1, replace: true })
+
+      /**
+       * Load the starred or trending board.
+       *
+       * Both read-only lists share one loader and one state block; only the action
+       * and the extra `period` argument differ.
+       */
+      const loadBoard = useCallback(async ({ nextPage = 1, replace = true, which = tab, window = period } = {}) => {
+        if (which === 'mine') return
+        setBoard((current) => ({ ...current, loading: true, error: null }))
+        try {
+          const result = which === 'starred'
+            ? await call('starred.list', { page: nextPage, perPage: PAGE_SIZE })
+            : await call('trending.list', { period: window, page: nextPage, perPage: PAGE_SIZE })
+          setBoard((current) => ({
+            items: replace ? result.items : [...current.items, ...result.items],
+            page: result.page,
+            hasMore: Boolean(result.hasMore),
+            total: typeof result.total === 'number' ? result.total : null,
+            loading: false,
+            error: null,
+          }))
+        } catch (failure) {
+          setBoard((current) => ({ ...current, loading: false, error: failure }))
+        }
+      }, [tab, period])
+
+      // Reload whenever the tab or the trending window changes.
+      useEffect(() => {
+        if (tab === 'mine' || !connected) return
+        setBoard({ items: [], page: 1, hasMore: false, loading: true, error: null, total: null })
+        loadBoard({ nextPage: 1, replace: true, which: tab, window: period })
+      }, [tab, period, connected]) // eslint-disable-line react-hooks/exhaustive-deps
       const activeEntry = useMemo(
         () => state?.auth?.entries?.find((entry) => entry.id === state.auth.activeId) ?? null,
         [state],
@@ -1405,103 +1910,29 @@ window.__ModuleLoader__.load({
 
       if (!connected) return h(ConnectView, { state, onConnected, t })
 
-      return h(PageFrame, null,
-        h('div', { className: 'gh-head' },
-          h('div', { className: 'gh-headText' },
-            h('h1', { className: 'gh-title' }, t('page.title')),
-            h('p', { className: 'gh-intro' }, t('page.intro'))),
-          h('div', { className: 'gh-actions' },
-            activeEntry?.avatarUrl
-              ? h('img', { className: 'gh-avatar', src: activeEntry.avatarUrl, alt: '', loading: 'lazy' })
-              : null,
-            h('span', { className: 'gh-hint' }, activeEntry?.login ?? t('account.connected')),
-            h(Button, { variant: 'outline', onClick: refresh, disabled: loading }, t('account.refresh')),
-            h(Button, { variant: 'primary', onClick: () => setDialog({ kind: 'create' }) }, t('repo.new')))),
+      /** Archive or unarchive from the list or from the detail view. */
+      const archiveRepo = async (target) => {
+        setError(null)
+        try {
+          const updated = await call('repos.archive', {
+            owner: target.owner, repo: target.name, archived: !target.archived,
+          })
+          setRepos((current) => current.map((item) => (item.id === updated.id ? updated : item)))
+          setBoard((current) => ({
+            ...current,
+            items: current.items.map((item) => (item.id === updated.id ? updated : item)),
+          }))
+          setNotice(target.archived ? t('ok.unarchived') : t('ok.archived'))
+        } catch (failure) {
+          setError(failure)
+        }
+      }
 
-        error ? h(ErrorBanner, { error, t }) : null,
-        notice ? h('div', { className: 'gh-note', role: 'status' }, notice) : null,
-
-        h(CredentialList, { auth: state.auth, onState: onConnected, t }),
-        h(AgentAccess, {
-          access: state.agent,
-          busy: accessBusy,
-          onChange: setAgentAccess,
-          t,
-        }),
-
-        h('div', { className: 'gh-card' },
-          h('div', { className: 'gh-toolbar' },
-            h('input', {
-              className: 'gh-input gh-toolbar-grow', type: 'search',
-              placeholder: t('repo.searchPlaceholder'), 'aria-label': t('repo.search'),
-              value: query, onChange: (event) => setQuery(event.target.value),
-            }),
-            h('label', { className: 'gh-hint', htmlFor: 'gh-sort' }, t('repo.sort')),
-            h('select', {
-              id: 'gh-sort', className: 'gh-select', value: sort,
-              onChange: (event) => setSort(event.target.value),
-            },
-            h('option', { value: 'updated' }, t('repo.sort.updated')),
-            h('option', { value: 'pushed' }, t('repo.sort.pushed')),
-            h('option', { value: 'created' }, t('repo.sort.created')),
-            h('option', { value: 'name' }, t('repo.sort.name'))),
-            h(Button, {
-              variant: 'outline',
-              onClick: () => setDirection((value) => (value === 'desc' ? 'asc' : 'desc')),
-            }, direction === 'desc' ? t('repo.sortDesc') : t('repo.sortAsc')),
-            h('span', { className: 'gh-rowCtl' },
-              h(Switch, { checked: includeForks, label: t('repo.includeForks'), onChange: setIncludeForks }),
-              h('span', { className: 'gh-hint' }, t('repo.includeForks')))),
-
-          loading
-            ? h('div', { className: 'gh-empty' },
-              h('span', { className: 'gh-spinner', 'aria-hidden': 'true' }),
-              h('span', { style: { marginLeft: 8 } }, t('state.loading')))
-            : repos.length === 0
-              ? h('div', { className: 'gh-empty' }, query ? t('repo.empty') : t('repo.emptyAll'))
-              : h('ul', { className: 'gh-list' },
-                repos.map((repo) => h(RepoRow, {
-                  key: repo.id,
-                  repo,
-                  t,
-                  onEdit: (target) => setDialog({ kind: 'edit', repo: target }),
-                  onArchive: async (target) => {
-                    setError(null)
-                    try {
-                      const updated = await call('repos.archive', {
-                        owner: target.owner, repo: target.name, archived: !target.archived,
-                      })
-                      setRepos((current) => current.map((item) => (item.id === updated.id ? updated : item)))
-                      setNotice(target.archived ? t('ok.unarchived') : t('ok.archived'))
-                    } catch (failure) {
-                      setError(failure)
-                    }
-                  },
-                  onDelete: (target) => setDialog({ kind: 'delete', repo: target }),
-                }))),
-
-          h('div', { className: 'gh-toolbar', style: { justifyContent: 'space-between' } },
-            h('span', { className: 'gh-hint' },
-              total !== null ? t('repo.total', { n: total }) : t('repo.loaded', { n: repos.length }),
-              rateLimit && typeof rateLimit.remaining === 'number'
-                ? h('span', {
-                  style: {
-                    marginLeft: 10,
-                    color: rateLimit.remaining <= 100 ? 'var(--dsw-alias-state-warn-primary)' : undefined,
-                  },
-                }, rateLimit.remaining <= 100
-                  ? t('rate.low', { n: rateLimit.remaining })
-                  : t('rate.remaining', { n: rateLimit.remaining }))
-                : null),
-            hasMore
-              ? h(Button, {
-                variant: 'outline', disabled: loadingMore,
-                onClick: () => loadRepos({ nextPage: page + 1, replace: false }),
-              }, loadingMore ? t('state.loading') : t('repo.loadMore'))
-              : null)),
-
+      // One dialog set serves both the list and the detail view.
+      const dialogNodes = [
         dialog?.kind === 'create'
           ? h(CreateDialog, {
+            key: 'create',
             t,
             onClose: () => setDialog(null),
             onCreated: (repo) => {
@@ -1514,27 +1945,190 @@ window.__ModuleLoader__.load({
           : null,
         dialog?.kind === 'edit'
           ? h(EditDialog, {
+            key: 'edit',
             repo: dialog.repo, t,
             onClose: () => setDialog(null),
             onSaved: (repo) => {
               setDialog(null)
               setNotice(t('ok.saved'))
               setRepos((current) => current.map((item) => (item.id === repo.id ? repo : item)))
+              setBoard((current) => ({
+                ...current,
+                items: current.items.map((item) => (item.id === repo.id ? repo : item)),
+              }))
             },
           })
           : null,
         dialog?.kind === 'delete'
           ? h(DeleteDialog, {
+            key: 'delete',
             repo: dialog.repo, t,
             onClose: () => setDialog(null),
             onDeleted: (repo) => {
               setDialog(null)
               setNotice(t('ok.deleted'))
               setRepos((current) => current.filter((item) => item.id !== repo.id))
+              setBoard((current) => ({
+                ...current,
+                items: current.items.filter((item) => item.id !== repo.id),
+              }))
               setTotal((value) => (typeof value === 'number' ? Math.max(value - 1, 0) : value))
             },
           })
-          : null)
+          : null,
+      ]
+
+      const refreshAll = () => {
+        if (tab === 'mine') refresh()
+        else loadBoard({ nextPage: 1, replace: true })
+      }
+
+      const header = h('div', { className: 'gh-head' },
+        h('div', { className: 'gh-headText' },
+          h('h1', { className: 'gh-title' }, t('page.title')),
+          h('p', { className: 'gh-intro' }, t('page.intro'))),
+        h('div', { className: 'gh-actions' },
+          activeEntry?.avatarUrl
+            ? h('img', { className: 'gh-avatar', src: activeEntry.avatarUrl, alt: '', loading: 'lazy' })
+            : null,
+          h('span', { className: 'gh-hint' }, activeEntry?.login ?? t('account.connected')),
+          h(Button, { variant: 'outline', onClick: refreshAll, disabled: loading || board.loading }, t('account.refresh')),
+          h(Button, { variant: 'primary', onClick: () => setDialog({ kind: 'create' }) }, t('repo.new'))))
+
+      // Detail replaces the list rather than opening a browser tab; back returns.
+      if (detail) {
+        return h(PageFrame, null,
+          header,
+          h(RepoDetail, {
+            target: detail,
+            t,
+            canManage: Boolean(detail.canManage),
+            onBack: () => setDetail(null),
+            onEdit: (target) => setDialog({ kind: 'edit', repo: target }),
+            onArchive: archiveRepo,
+            onDelete: (target) => setDialog({ kind: 'delete', repo: target }),
+          }),
+          ...dialogNodes)
+      }
+
+      const tabBar = h('div', { className: 'gh-tabbar' },
+        h('div', { className: 'gh-tabs', role: 'tablist' },
+          [['mine', t('tab.mine')], ['starred', t('tab.starred')], ['trending', t('tab.trending')]]
+            .map(([key, label]) => h('button', {
+              key,
+              type: 'button',
+              role: 'tab',
+              className: 'gh-tab',
+              'aria-selected': tab === key ? 'true' : 'false',
+              onClick: () => setTab(key),
+            }, label))),
+        tab === 'trending' ? h(PeriodChips, { value: period, onChange: setPeriod, t }) : null)
+
+      const mineCard = h('div', { className: 'gh-card' },
+        h('div', { className: 'gh-toolbar' },
+          h('input', {
+            className: 'gh-input gh-toolbar-grow', type: 'search',
+            placeholder: t('repo.searchPlaceholder'), 'aria-label': t('repo.search'),
+            value: query, onChange: (event) => setQuery(event.target.value),
+          }),
+          h('label', { className: 'gh-hint', htmlFor: 'gh-sort' }, t('repo.sort')),
+          h('select', {
+            id: 'gh-sort', className: 'gh-select', value: sort,
+            onChange: (event) => setSort(event.target.value),
+          },
+          h('option', { value: 'updated' }, t('repo.sort.updated')),
+          h('option', { value: 'pushed' }, t('repo.sort.pushed')),
+          h('option', { value: 'created' }, t('repo.sort.created')),
+          h('option', { value: 'name' }, t('repo.sort.name'))),
+          h(Button, {
+            variant: 'outline',
+            onClick: () => setDirection((value) => (value === 'desc' ? 'asc' : 'desc')),
+          }, direction === 'desc' ? t('repo.sortDesc') : t('repo.sortAsc')),
+          h('span', { className: 'gh-rowCtl' },
+            h(Switch, { checked: includeForks, label: t('repo.includeForks'), onChange: setIncludeForks }),
+            h('span', { className: 'gh-hint' }, t('repo.includeForks')))),
+
+        loading
+          ? h('div', { className: 'gh-empty' },
+            h('span', { className: 'gh-spinner', 'aria-hidden': 'true' }),
+            h('span', { style: { marginLeft: 8 } }, t('state.loading')))
+          : repos.length === 0
+            ? h('div', { className: 'gh-empty' }, query ? t('repo.empty') : t('repo.emptyAll'))
+            : h('ul', { className: 'gh-list' },
+              repos.map((repo) => h(RepoRow, {
+                key: repo.id,
+                repo,
+                t,
+                onOpen: () => setDetail({ ...repo, canManage: true }),
+                onEdit: (target) => setDialog({ kind: 'edit', repo: target }),
+                onArchive: archiveRepo,
+                onDelete: (target) => setDialog({ kind: 'delete', repo: target }),
+              }))),
+
+        h('div', { className: 'gh-toolbar', style: { justifyContent: 'space-between' } },
+          h('span', { className: 'gh-hint' },
+            total !== null ? t('repo.total', { n: total }) : t('repo.loaded', { n: repos.length }),
+            rateLimit && typeof rateLimit.remaining === 'number'
+              ? h('span', {
+                style: {
+                  marginLeft: 10,
+                  color: rateLimit.remaining <= 100 ? 'var(--dsw-alias-state-warn-primary)' : undefined,
+                },
+              }, rateLimit.remaining <= 100
+                ? t('rate.low', { n: rateLimit.remaining })
+                : t('rate.remaining', { n: rateLimit.remaining }))
+              : null),
+          hasMore
+            ? h(Button, {
+              variant: 'outline', disabled: loadingMore,
+              onClick: () => loadRepos({ nextPage: page + 1, replace: false }),
+            }, loadingMore ? t('state.loading') : t('repo.loadMore'))
+            : null))
+
+      const boardCard = h('div', { className: 'gh-card' },
+        tab === 'trending'
+          ? h('div', { className: 'gh-toolbar' }, h('span', { className: 'gh-hint' }, t('tab.trendingNote')))
+          : null,
+        board.loading
+          ? h('div', { className: 'gh-empty' },
+            h('span', { className: 'gh-spinner', 'aria-hidden': 'true' }),
+            h('span', { style: { marginLeft: 8 } }, t('state.loading')))
+          : board.error
+            ? h('div', { className: 'gh-card-pad' }, h(ErrorBanner, { error: board.error, t }))
+            : board.items.length === 0
+              ? h('div', { className: 'gh-empty' },
+                tab === 'starred' ? t('repo.emptyStarred') : t('repo.emptyTrend'))
+              : h('ul', { className: 'gh-list' },
+                board.items.map((repo) => h(BoardRow, {
+                  key: repo.id ?? repo.fullName,
+                  repo,
+                  t,
+                  onOpen: () => setDetail({ ...repo, canManage: false }),
+                }))),
+        h('div', { className: 'gh-toolbar', style: { justifyContent: 'space-between' } },
+          h('span', { className: 'gh-hint' },
+            board.total !== null ? t('repo.total', { n: board.total }) : t('repo.loaded', { n: board.items.length })),
+          board.hasMore
+            ? h(Button, {
+              variant: 'outline', disabled: board.loading,
+              onClick: () => loadBoard({ nextPage: board.page + 1, replace: false }),
+            }, board.loading ? t('state.loading') : t('repo.loadMore'))
+            : null))
+
+      return h(PageFrame, null,
+        header,
+        error ? h(ErrorBanner, { error, t }) : null,
+        notice ? h('div', { className: 'gh-note', role: 'status' }, notice) : null,
+        h(CredentialList, { auth: state.auth, onState: onConnected, t }),
+        h(AgentAccess, {
+          access: state.agent,
+          busy: accessBusy,
+          onChange: setAgentAccess,
+          t,
+        }),
+        tabBar,
+        tab === 'mine' ? mineCard : boardCard,
+        ...dialogNodes)
     }
 
     // ------------------------------------------------------------------ apply

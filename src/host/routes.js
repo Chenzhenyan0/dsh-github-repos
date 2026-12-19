@@ -9,8 +9,12 @@ import {
   GitHubError,
   createRepository,
   deleteRepository,
+  getRepositoryContents,
+  getRepositoryReadme,
   getRepository,
   listRepositories,
+  listStarred,
+  listTrending,
   publishFiles,
   redact,
   updateRepository,
@@ -58,6 +62,10 @@ const ACTIONS = new Set([
   'repos.archive',
   'repos.delete',
   'repos.publish',
+  'repos.readme',
+  'repos.contents',
+  'starred.list',
+  'trending.list',
   'agent.setAccess',
 ])
 
@@ -228,6 +236,44 @@ export async function dispatch(ctx, action, payload) {
     case 'repos.get': {
       const token = await usableToken(ctx)
       return getRepository(token, requireString(input.owner, 'Owner'), requireString(input.repo, 'Repository'))
+    }
+
+    case 'repos.readme': {
+      const token = await usableToken(ctx)
+      // `null` is a valid answer: the repository simply has no README.
+      return getRepositoryReadme(token, requireString(input.owner, 'Owner'), requireString(input.repo, 'Repository'))
+    }
+
+    case 'repos.contents': {
+      const token = await usableToken(ctx)
+      return getRepositoryContents({
+        token,
+        owner: requireString(input.owner, 'Owner'),
+        repo: requireString(input.repo, 'Repository'),
+        path: typeof input.path === 'string' ? input.path : '',
+      })
+    }
+
+    case 'starred.list': {
+      const token = await usableToken(ctx)
+      return listStarred({
+        token,
+        page: Number(input.page) || 1,
+        perPage: Number(input.perPage) || 30,
+        sort: typeof input.sort === 'string' ? input.sort : 'created',
+        direction: input.direction === 'asc' ? 'asc' : 'desc',
+      })
+    }
+
+    case 'trending.list': {
+      const token = await usableToken(ctx)
+      return listTrending({
+        token,
+        period: typeof input.period === 'string' ? input.period : 'week',
+        page: Number(input.page) || 1,
+        perPage: Number(input.perPage) || 20,
+        minStars: Number(input.minStars) || 5,
+      })
     }
 
     case 'repos.create': {

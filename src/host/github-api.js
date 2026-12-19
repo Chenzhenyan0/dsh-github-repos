@@ -6,9 +6,10 @@
  * returned to a caller: only the fields listed by `publicAccount` leave this
  * module.
  */
+import { normalizePeriod, periodSince, trendingQuery } from './periods.js'
 
 const API_ROOT = 'https://api.github.com'
-const USER_AGENT = 'dsh-github-repos/1.0.0'
+const USER_AGENT = 'dsh-github-repos/1.1.0'
 const REQUEST_TIMEOUT_MS = 20_000
 
 /** Paths that the UI may address; anything else is rejected before a request. */
@@ -580,4 +581,157 @@ export async function deleteRepository(input) {
     signal: input.signal,
   })
   return { deleted: true, fullName: `${input.owner}/${input.repo}` }
+}
+
+/** README text is shown in the panel, so cap what one fetch can carry. */
+const MAX_README_BYTES = 200 * 1024
+/** File previews are previews: the panel shows a bounded head, not a whole file. */
+const MAX_FILE_PREVIEW_BYTES = 120 * 1024
+
+/**
+ * Read a repository's README.
+ *
+ * Returns `null` when the repository has none (GitHub answers 404), because that
+ * is an ordinary state rather than a failure the panel should report as an error.
+ * @returns {Promise<null | {path: string, text: string, truncated: boolean, htmlUrl: string|null}>}
+ */
+export async function getRepositoryReadme(token, owner, repo, signal) {
+  assertSlug(owner, 'owner')
+  assertSlug(repo, 'repository name')
+  let data
+  try {
+    ({ data } = await request({ token, path: `/repos/${owner}/${repo}/readme`, signal }))
+  } catch (error) {
+    if (error instanceof GitHubError && error.status === 404) return null
+    throw error
+  }
+  const raw = typeof data?.content === 'string' && data?.encoding === 'base64'
+    ? Buffer.from(data.content, 'base64')
+    : Buffer.alloc(0)
+  const truncated = raw.byteLength > MAX_README_BYTES
+  const text = raw.subarray(0, MAX_README_BYTES).toString('utf8')
+  return {
+    path: typeof data?.path === 'string' ? data.path : 'README.md',
+    text,
+    truncated,
+    htmlUrl: typeof data?.html_url === 'string' ? data.html_url : null,
+  }
+}
+
+/**
+ * List one directory of a repository, or read one file.
+ *
+ * The Contents API answers an array for a directory and an object for a file; the
+ * two shapes are normalized here so the panel renders one component either way.
+ * GitHub omits `content` for files above 1 MB, which is reported as `tooLarge`
+ * instead of showing an empty file.
+ */
+export async function getRepositoryContents(input) {
+  const { token, owner, repo, signal } = input
+  assertSlug(owner, 'owner')
+  assertSlug(repo, 'repository name')
+  const dir = typeof input.path === 'string' ? input.path.replace(/^\/+|\/+$/g, '') : ''
+  const encoded = dir.split('/').filter(Boolean).map(encodeURIComponent).join('/')
+  const { data, headers } = await request({
+    token,
+    path: `/repos/${owner}/${repo}/contents${encoded ? `/${encoded}` : ''}`,
+    signal,
+  })
+  const rateLimit = rateLimitOf(headers)
+
+  if (Array.isArray(data)) {
+    const entries = data
+      .map((entry) => ({
+        type: typeof entry?.type === 'string' ? entry.type : 'file',
+        name: typeof entry?.name === 'string' ? entry.name : '',
+        path: typeof entry?.path === 'string' ? entry.path : '',
+        size: typeof entry?.size === 'number' ? entry.size : null,
+      }))
+      .filter((entry) => entry.name !== '')
+      // Directories first, then files, each alphabetically: the reading order a
+      // file browser is expected to have.
+      .sort((a, b) => {
+        const aDir = a.type === 'dir' ? 0 : 1
+        const bDir = b.type === 'dir' ? 0 : 1
+        return aDir !== bDir ? aDir - bDir : a.name.localeCompare(b.name)
+      })
+    return { kind: 'dir', path: dir, items: entries, rateLimit }
+  }
+
+  const encodedContent = typeof data?.content === 'string' ? data.content : ''
+  const tooLarge = data?.encoding !== 'base64' || encodedContent.length === 0
+  const bytes = tooLarge ? Buffer.alloc(0) : Buffer.from(encodedContent, 'base64')
+  const binary = bytes.includes(0)
+  const truncated = bytes.byteLength > MAX_FILE_PREVIEW_BYTES
+  return {
+    kind: 'file',
+    path: typeof data?.path === 'string' ? data.path : dir,
+    name: typeof data?.name === 'string' ? data.name : dir.split('/').pop() ?? '',
+    size: typeof data?.size === 'number' ? data.size : bytes.byteLength,
+    tooLarge,
+    binary,
+    truncated,
+    text: tooLarge || binary ? '' : bytes.subarray(0, MAX_FILE_PREVIEW_BYTES).toString('utf8'),
+    htmlUrl: typeof data?.html_url === 'string' ? data.html_url : null,
+    rateLimit,
+  }
+}
+
+/**
+ * List the repositories the authenticated user starred, newest star first.
+ * @param {object} input
+ */
+export async function listStarred(input) {
+  const perPage = Math.min(Math.max(Number(input.perPage) || 30, 1), MAX_PER_PAGE)
+  const page = Math.max(Number(input.page) || 1, 1)
+  const sort = ['created', 'updated'].includes(input.sort) ? input.sort : 'created'
+  const direction = input.direction === 'asc' ? 'asc' : 'desc'
+  const params = new URLSearchParams({ sort, direction, per_page: String(perPage), page: String(page) })
+  const { data, headers } = await request({ token: input.token, path: `/user/starred?${params}`, signal: input.signal })
+  const items = Array.isArray(data) ? data.map(shapeRepo) : []
+  return {
+    items,
+    total: null,
+    page,
+    perPage,
+    // `/user/starred` reports no total; a full page means another may exist.
+    hasMore: items.length >= perPage,
+    mode: 'starred',
+    rateLimit: rateLimitOf(headers),
+  }
+}
+
+/**
+ * Rank repositories created inside one window by star count.
+ *
+ * This is the honest form of "trending": GitHub exposes star totals, not star
+ * velocity, so the board ranks by stars among repositories created in the window
+ * and says so in its label.
+ */
+export async function listTrending(input) {
+  const perPage = Math.min(Math.max(Number(input.perPage) || 20, 1), MAX_PER_PAGE)
+  const page = Math.max(Number(input.page) || 1, 1)
+  const period = normalizePeriod(input.period)
+  const now = input.now instanceof Date ? input.now : new Date()
+  const params = new URLSearchParams({
+    q: trendingQuery(period, input.minStars ?? 5, now),
+    sort: 'stars',
+    order: 'desc',
+    per_page: String(perPage),
+    page: String(page),
+  })
+  const { data, headers } = await request({ token: input.token, path: `/search/repositories?${params}`, signal: input.signal })
+  const items = Array.isArray(data?.items) ? data.items.map(shapeRepo) : []
+  const total = typeof data?.total_count === 'number' ? data.total_count : items.length
+  return {
+    items,
+    total,
+    page,
+    perPage,
+    hasMore: page * perPage < total,
+    mode: 'trending',
+    period,
+    since: periodSince(period, now),
+    rateLimit: rateLimitOf(headers),
+  }
 }

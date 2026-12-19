@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "GitHub repositories",
-    "description": "Manage your own GitHub repositories from the sidebar: connect with an OAuth device flow or a personal access token, then browse, search, create, edit, archive and delete repositories, and optionally let the agent do it behind four permission switches. Tokens are kept in the DSH credential store and are never displayed. The sidebar row reads \"GitHub repos\" in English and \"GitHub 仓库\" in Chinese."
+    "description": "Manage your own GitHub repositories from the sidebar: connect with an OAuth device flow or a personal access token, then browse, search, create, edit, archive and delete repositories, read a repository's README and files inside DSH, review the repositories you starred, and rank trending ones by day, week, month, quarter, year or all time. Optionally let the agent do it behind four permission switches. Tokens are kept in the DSH credential store and are never displayed. The sidebar row reads \"GitHub repos\" in English and \"GitHub 仓库\" in Chinese."
   }
 }

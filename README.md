@@ -178,12 +178,22 @@ for `delete_repo` at any point, and it cannot enable it for you.
 
 ## Use
 
-- **List**: name, description, public/private, default branch, last update,
-  language, stars, archive state. Search, sort (updated, pushed, created, name),
-  direction, and **Load more** page through the list; **Refresh** reloads the
-  current page.
-- **Details**: expand a repository to see its full metadata and quick links to
-  issues, pull requests and the GitHub page.
+Three tabs sit above the list:
+
+- **My repos** — your own repositories: name, description, public/private,
+  default branch, last update, language, stars, archive state. Search, sort
+  (updated, pushed, created, name), direction, and **Load more**; **Refresh**
+  reloads the current tab.
+- **Starred** — the repositories you starred, newest star first.
+- **Trending** — ranked by stars among repositories **created** inside the chosen
+  window (24h / week / month / quarter / year / all time). See the limitation
+  below: GitHub exposes no star velocity, so this is not a "gained the most stars
+  this week" board, and the panel says so above the list.
+
+- **Repository view (in-panel)**: clicking a repository name opens it inside DSH
+  instead of a browser tab: header with stars, forks, default branch, language
+  and last update; the README rendered as Markdown; and a browsable file tree
+  whose files preview as text. GitHub is still one click away from the row.
 - **Create**: name, description, homepage, private/public, and optionally
   initialise with a README.
 - **Edit**: description, homepage, visibility.
@@ -271,6 +281,13 @@ What follows from that design:
 - Repository listing reads `/user/repos` (owned repositories) or GitHub search
   when you type a query; it does not page the search API past GitHub's 1,000
   result cap.
+- **Trending is a creation-window ranking, not a momentum metric.** GitHub
+  publishes star totals only, so a "day/week/…" board means "repositories created
+  in that window, ordered by stars", with a small star floor to keep empty
+  repositories out. There is no honest way to rank "stars gained today".
+- Repository search and the trending board use the search endpoint, which has its
+  own quota (30 requests/minute authenticated). The list footer shows the
+  remaining quota so a 403 is not mistaken for a permission problem.
 - Deleting a repository requires the permission described above; the plugin
   cannot request it on your behalf.
 - No Issue or Pull Request editing: the detail view links out to GitHub instead.
