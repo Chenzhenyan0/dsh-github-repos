@@ -8,11 +8,17 @@ Two different things, because DSH has two ways to discover a plugin.
 published versions. Each version is pinned to the exact commit that contains it,
 so an install is reproducible.
 
-Add it once in DSH — **Plugins → Discover → Index sources** — and paste:
+Add one of these once in DSH — **Plugins → Discover → Index sources**:
 
 ```
+https://cdn.jsdelivr.net/gh/Chenzhenyan0/dsh-github-repos@main/market/index.json
 https://raw.githubusercontent.com/Chenzhenyan0/dsh-github-repos/main/market/index.json
 ```
+
+The first is the CDN copy; the second is canonical. Both return the same document
+and either works as a source. Prefer the CDN where `raw.githubusercontent.com` is
+throttled or reset mid-connection — that happened on the machine this index was
+built on, and the CDN did not show it.
 
 The Discover tab and the `plugin_market` agent tool then search it. This file is
 validated with the Host's own validator (`@deepseek-ai/dsh-plugin-market-index`)

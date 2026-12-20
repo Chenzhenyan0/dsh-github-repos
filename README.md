@@ -38,12 +38,15 @@ Releases are described in [CHANGELOG.md](CHANGELOG.md).
 ### From the DSH Discover page
 
 The repository also publishes a format-1 **plugin market index**, so DSH can list
-this plugin in its Discover tab. Add it once under
+this plugin in its Discover tab. Add one of these under
 **Plugins → Discover → Index sources**:
 
-```
-https://raw.githubusercontent.com/Chenzhenyan0/dsh-github-repos/main/market/index.json
-```
+- `https://cdn.jsdelivr.net/gh/Chenzhenyan0/dsh-github-repos@main/market/index.json`
+  — a CDN copy; prefer it where `raw.githubusercontent.com` is throttled.
+- `https://raw.githubusercontent.com/Chenzhenyan0/dsh-github-repos/main/market/index.json`
+  — the canonical GitHub copy.
+
+Both serve the same file and either works as a source; only one is needed.
 
 `dsh-market` keeps its own curated registry and does not read arbitrary indexes;
 see [market/README.md](market/README.md) for that path.
