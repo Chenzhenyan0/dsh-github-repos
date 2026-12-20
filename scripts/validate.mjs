@@ -92,6 +92,28 @@ expect(client.includes("ctx.slots.inject('sidebar.panellist'"), 'client.js regis
 expect(client.includes("ctx.slots.inject('main'"), 'client.js registers no main panel')
 expect(!client.includes('sidebar.panel.icon'), 'client.js injects a factory key, which is not a slot')
 
+// The published market index must stay structurally usable. Shallow check, not a
+// replacement for the Host's validator: it catches what a hand edit breaks (a wrong
+// format number, a version without a pinned commit).
+const indexFile = join(root, 'market/index.json')
+if (existsSync(indexFile)) {
+  const index = JSON.parse(readFileSync(indexFile, 'utf8'))
+  expect(index.format === 1, 'market/index.json must declare format 1')
+  expect(Array.isArray(index.plugins) && index.plugins.length > 0, 'market/index.json lists no plugin')
+  for (const plugin of index.plugins ?? []) {
+    expect(typeof plugin.name === 'string' && plugin.name.length > 0, 'a market plugin has no name')
+    expect(Array.isArray(plugin.versions) && plugin.versions.length > 0, plugin.name + ' lists no version')
+    for (const entry of plugin.versions ?? []) {
+      expect(/^\d+\.\d+\.\d+/.test(entry.version ?? ''), plugin.name + ' has a non-SemVer version')
+      expect(entry.source?.type === 'git' || entry.source?.type === 'npm', plugin.name + ' ' + entry.version + ' has an unknown source type')
+      if (entry.source?.type === 'git') {
+        expect(/^[0-9a-f]{40}$/.test(entry.source.commit ?? ''), plugin.name + ' ' + entry.version + ' does not pin a full commit')
+      }
+      expect(Number.isInteger(entry.publishTimestamp), plugin.name + ' ' + entry.version + ' has no publish timestamp')
+    }
+  }
+}
+
 if (problems.length === 0) {
   console.log(`OK  ${relative(process.cwd(), root) || '.'}  (${manifest.name}@${manifest.version})`)
 } else {

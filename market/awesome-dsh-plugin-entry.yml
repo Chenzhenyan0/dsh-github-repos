@@ -1,0 +1,6 @@
+url: https://github.com/Chenzhenyan0/dsh-github-repos
+name: Chenzhenyan0/dsh-github-repos
+category: git
+description:
+  en: 'Manages your own GitHub repositories from the DSH sidebar: OAuth device flow or a personal access token, in-panel README and file browsing, starred and trending lists, and an agent tool gated by four permission switches.'
+  zh: '在 DSH 侧边栏管理本人的 GitHub 仓库：OAuth 设备码或个人访问令牌接入，面板内看 README 与文件，查看 Star 与热门榜，Agent 能力由四个开关控制。'

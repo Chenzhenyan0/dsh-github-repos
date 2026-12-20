@@ -1,0 +1,134 @@
+{
+  "format": 1,
+  "title": {
+    "en": "Chenzhenyan0 DSH plugins",
+    "zh": "Chenzhenyan0 的 DSH 插件"
+  },
+  "description": {
+    "en": "Plugins published by Chenzhenyan0 for DeepSeek Harness.",
+    "zh": "Chenzhenyan0 为 DeepSeek Harness 发布的插件。"
+  },
+  "metadata": {
+    "categories": {
+      "git": {
+        "title": {
+          "en": "Git",
+          "zh": "Git"
+        }
+      }
+    },
+    "labels": {},
+    "sortKeys": {
+      "stars": {
+        "title": {
+          "en": "Stars",
+          "zh": "Star 数"
+        },
+        "order": "desc"
+      }
+    }
+  },
+  "plugins": [
+    {
+      "name": "@local/github-repos",
+      "title": {
+        "en": "GitHub repositories",
+        "zh": "GitHub 仓库"
+      },
+      "description": {
+        "en": "Manage your own GitHub repositories from the sidebar: OAuth device flow or a personal access token, search, create, edit, archive and delete, an in-panel README and file browser, starred and trending lists, and an agent tool gated by four permission switches.",
+        "zh": "在侧边栏管理本人的 GitHub 仓库：OAuth 设备码或个人访问令牌接入，搜索、创建、编辑、归档、删除，面板内看 README 与文件，查看 Star 与热门榜，Agent 能力由四个开关控制。"
+      },
+      "homepage": "https://github.com/Chenzhenyan0/dsh-github-repos",
+      "repository": {
+        "url": "https://github.com/Chenzhenyan0/dsh-github-repos"
+      },
+      "metadata": {
+        "category": "git",
+        "keywords": [
+          "dsh",
+          "github",
+          "repository-manager"
+        ],
+        "labels": [],
+        "sortKeys": {
+          "stars": 0
+        }
+      },
+      "versions": [
+        {
+          "version": "1.2.1",
+          "publishTimestamp": 1797743706,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/Chenzhenyan0/dsh-github-repos",
+            "commit": "1c79887ec3d21d26fd7df35d09bd9cc59740c29b"
+          },
+          "engines": {
+            "dsh": "^0.3.0-rc.4"
+          }
+        },
+        {
+          "version": "1.2.0",
+          "publishTimestamp": 1797700685,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/Chenzhenyan0/dsh-github-repos",
+            "commit": "d9d14f103d08d296e11f4f5be7e0ac54f7aa02b5"
+          },
+          "engines": {
+            "dsh": "^0.3.0-rc.4"
+          }
+        },
+        {
+          "version": "1.1.0",
+          "publishTimestamp": 1797695582,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/Chenzhenyan0/dsh-github-repos",
+            "commit": "fa8816c2cf9ff43c6042ed6f03f1ff10fb04428c"
+          },
+          "engines": {
+            "dsh": "^0.3.0-rc.4"
+          }
+        },
+        {
+          "version": "1.0.2",
+          "publishTimestamp": 1797693796,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/Chenzhenyan0/dsh-github-repos",
+            "commit": "a60feb942758471e156bf5baa4b61c0b98188122"
+          },
+          "engines": {
+            "dsh": "^0.3.0-rc.4"
+          }
+        },
+        {
+          "version": "1.0.1",
+          "publishTimestamp": 1797693514,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/Chenzhenyan0/dsh-github-repos",
+            "commit": "7b9faf72cf880d3cb815c3ea16618b54f3467c9a"
+          },
+          "engines": {
+            "dsh": "^0.3.0-rc.4"
+          }
+        },
+        {
+          "version": "1.0.0",
+          "publishTimestamp": 1797614515,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/Chenzhenyan0/dsh-github-repos",
+            "commit": "6ddcf98486fb04555d4e48b7616e9f62a5cadd8e"
+          },
+          "engines": {
+            "dsh": "^0.3.0-rc.4"
+          }
+        }
+      ]
+    }
+  ]
+}

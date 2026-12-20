@@ -31,6 +31,18 @@ https://github.com/Chenzhenyan0/dsh-github-repos#v1.2.0
 
 版本说明见 [CHANGELOG.zh.md](CHANGELOG.zh.md)。
 
+### 在 DSH 的 Discover 页收录
+
+仓库里同时发布了一份**格式 1 的插件市场索引**，DSH 的 Discover 页可以据此列出本插件。
+在 **Plugins → Discover → 索引源（Index sources）** 里加一次：
+
+```
+https://raw.githubusercontent.com/Chenzhenyan0/dsh-github-repos/main/market/index.json
+```
+
+`dsh-market` 用的是它自己的策展清单、不读任意索引；那条路见
+[market/README.md](market/README.md)。
+
 所有与 GitHub 的通信都发生在 DSH 的 Host 进程里。浏览器侧永远拿不到令牌：它只请求 Host
 执行一次操作，拿回结果，外加一个形如 `ghp_…4f2a` 的四位预览，用来区分两个已保存的令牌。
 
@@ -285,4 +297,5 @@ icon.svg              36x36 分支图标记
 README.md / README.zh.md   本文件（英 / 中）
 INSTALL.md / INSTALL.zh.md 安装教程（英 / 中）
 CHANGELOG.md / CHANGELOG.zh.md 变更记录（英 / 中）
+market/            格式 1 市场索引，以及策展清单的提交件
 ```

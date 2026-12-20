@@ -35,6 +35,19 @@ https://github.com/Chenzhenyan0/dsh-github-repos#v1.2.0
 
 Releases are described in [CHANGELOG.md](CHANGELOG.md).
 
+### From the DSH Discover page
+
+The repository also publishes a format-1 **plugin market index**, so DSH can list
+this plugin in its Discover tab. Add it once under
+**Plugins → Discover → Index sources**:
+
+```
+https://raw.githubusercontent.com/Chenzhenyan0/dsh-github-repos/main/market/index.json
+```
+
+`dsh-market` keeps its own curated registry and does not read arbitrary indexes;
+see [market/README.md](market/README.md) for that path.
+
 Everything that talks to GitHub runs in the DSH Host process. The browser half
 never receives a token: it asks the Host to perform an operation and gets back
 only the result, plus a four-character preview such as `ghp_…4f2a` so you can
@@ -343,4 +356,5 @@ INSTALL.md            installation guide (English)
 INSTALL.zh.md         installation guide (Chinese)
 CHANGELOG.md          release notes (English)
 CHANGELOG.zh.md       release notes (Chinese)
+market/               format-1 market index and the curated-list submission entry
 ```
