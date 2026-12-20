@@ -5,6 +5,27 @@
 Notable changes to this bundle. Each version is tagged in the repository, so an
 install can pin one: `…/dsh-github-repos#v1.2.0`.
 
+## 1.3.0 — 2026-12-20
+
+### Added
+
+- **Syntax highlighting** for fenced code blocks: `js`/`ts` and the C-like
+  languages, Python, shell, JSON, YAML, INI/TOML, HTML/XML/SVG, and CSS. A
+  language it does not know renders as plain text rather than breaking, and the
+  tokenizer emits tokens — never markup.
+- **Nested lists** by indentation, so a list inside an item stays inside it;
+  continuation lines indented under an item join that item's text.
+- **Footnotes**: `[^id]` references plus `[^id]:` definitions, rendered in order at
+  the end of the README.
+- `test/markdown.mjs` grows from 35 to 58 assertions covering the tokenizer, list
+  nesting, continuation lines, and footnote collection.
+
+### Notes
+
+- Highlighting is a reading aid built on a small hand-written tokenizer, not a
+  language parser: string/comment handling follows each language's surface syntax
+  and deliberately does not attempt to be exact.
+
 ## 1.2.1 — 2026-12-20
 
 ### Changed

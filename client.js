@@ -97,6 +97,7 @@ window.__ModuleLoader__.load({
       'detail.fileTooLarge': '文件过大，未预览。',
       'detail.binary': '二进制文件，未预览。',
       'detail.truncated': '预览已截断。',
+      'detail.footnotes': '脚注',
       'callout.note': '注意',
       'callout.tip': '提示',
       'callout.important': '重要',
@@ -248,6 +249,7 @@ window.__ModuleLoader__.load({
       'detail.fileTooLarge': 'File too large to preview.',
       'detail.binary': 'Binary file, not previewed.',
       'detail.truncated': 'Preview truncated.',
+      'detail.footnotes': 'Footnotes',
       'callout.note': 'Note',
       'callout.tip': 'Tip',
       'callout.important': 'Important',
@@ -571,6 +573,25 @@ window.__ModuleLoader__.load({
 .gh-md .gh-callout-warning .gh-calloutLabel { color: var(--dsw-alias-state-warn-primary); }
 .gh-md .gh-callout-caution { border-left-color: var(--dsw-alias-state-error-primary); }
 .gh-md .gh-callout-caution .gh-calloutLabel { color: var(--dsw-alias-state-error-primary); }
+/* Code token colours. Muted enough to stay readable in both schemes; the
+   syntax classes come from the tokenizer, which never emits markup. */
+.gh-md .gh-codeLine { display: inline; }
+.gh-md .gh-token-kw { color: var(--dsw-alias-brand-primary); }
+.gh-md .gh-token-str { color: var(--dsw-alias-state-success-primary); }
+.gh-md .gh-token-com { color: var(--dsw-alias-label-tertiary); font-style: italic; }
+.gh-md .gh-token-num { color: var(--dsw-alias-state-warn-primary); }
+.gh-md .gh-token-fn { color: var(--dsw-alias-state-business-primary); }
+.gh-md .gh-token-tag { color: var(--dsw-alias-brand-primary); }
+.gh-md .gh-token-attr { color: var(--dsw-alias-state-warn-primary); }
+.gh-md .gh-token-punc { color: var(--dsw-alias-label-secondary); }
+.gh-md .gh-fnRef { font-size: .75em; vertical-align: super; line-height: 0; }
+.gh-md .gh-fnRef a { text-decoration: none; }
+.gh-md .gh-footnotes { margin-top: 24px; padding-top: 12px;
+  border-top: 1px solid var(--dsw-alias-border-l2); }
+.gh-md .gh-footnotesTitle { font-size: 1em; margin: 0 0 8px; padding: 0; border: 0; }
+.gh-md .gh-footnotes ol { margin: 0; padding-left: 1.6em; font-size: 13px;
+  color: var(--dsw-alias-label-secondary); }
+.gh-md .gh-footnotes li + li { margin-top: .4em; }
 .gh-pre { margin: 0; max-height: 420px; overflow: auto; padding: 10px 12px;
   border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-layer-3);
   border: 0.5px solid var(--dsw-alias-border-l2);
@@ -1498,6 +1519,141 @@ window.__ModuleLoader__.load({
         : `https://github.com/${base.owner}/${base.repo}/blob/${branch}/${clean}`
     }
 
+    // --------------------------------------------------------------- highlight
+
+    /** Fence language -> tokenizer family. Unknown languages stay plain. */
+    const HL_FAMILIES = {
+      js: 'clike', javascript: 'clike', mjs: 'clike', ts: 'clike', typescript: 'clike', jsx: 'clike', tsx: 'clike',
+      java: 'clike', c: 'clike', h: 'clike', cpp: 'clike', 'c++': 'clike', cc: 'clike', cs: 'clike', csharp: 'clike',
+      go: 'clike', rust: 'clike', rs: 'clike', kotlin: 'clike', kt: 'clike', swift: 'clike', scala: 'clike',
+      php: 'clike', dart: 'clike', py: 'python', python: 'python', rb: 'python', ruby: 'python',
+      yaml: 'yaml', yml: 'yaml', json: 'json', jsonc: 'json', ini: 'ini', toml: 'ini',
+      sh: 'shell', bash: 'shell', zsh: 'shell', shell: 'shell', console: 'shell',
+      powershell: 'shell', pwsh: 'shell', ps1: 'shell',
+      md: 'markup', markdown: 'markup', html: 'markup', htm: 'markup', xml: 'markup', svg: 'markup', vue: 'markup',
+      css: 'css', scss: 'css', less: 'css',
+    }
+
+    /** Keyword sets per family; anything not listed is treated as an identifier. */
+    const HL_KEYWORDS = {
+      clike: new Set('const let var function return if else for while do switch case break continue class new this async await import export from default try catch finally throw typeof instanceof extends super yield of in null undefined true false void delete static get set interface type enum public private protected readonly struct fn impl mut pub use mod match where trait self'.split(' ')),
+      python: new Set('def class return if elif else for while in not and or import from as try except finally raise with lambda yield pass break continue True False None self async await global nonlocal assert del is'.split(' ')),
+      shell: new Set('if then elif else fi for while do done case esac function return export local readonly in echo cd set source sudo exit'.split(' ')),
+      json: new Set('true false null'.split(' ')),
+      yaml: new Set('true false null yes no on off'.split(' ')),
+      css: new Set('important media import from to'.split(' ')),
+      ini: new Set('true false'.split(' ')),
+    }
+
+    /** Comment and string syntax per family. */
+    const HL_SYNTAX = {
+      clike: { line: '//', block: ['/*', '*/'], quotes: ['"', "'", '`'] },
+      python: { line: '#', block: null, quotes: ['"', "'"] },
+      shell: { line: '#', block: null, quotes: ['"', "'"] },
+      json: { line: null, block: null, quotes: ['"'] },
+      yaml: { line: '#', block: null, quotes: ['"', "'"] },
+      css: { line: null, block: ['/*', '*/'], quotes: ['"', "'"] },
+      ini: { line: '#', block: null, quotes: ['"', "'"] },
+    }
+
+    /**
+     * Split a fenced code block into highlighted lines.
+     *
+     * Returns one token array per line, each token `{ type, text }` where type is
+     * `kw`, `str`, `num`, `com`, `fn`, `tag`, `attr`, `punc` or `plain`. The
+     * renderer maps those to classes, so a language this does not know renders
+     * plain instead of breaking — highlighting is a reading aid, not a parser.
+     */
+    function tokenizeCode(code, lang) {
+      const lines = String(code ?? '').split('\n')
+      const family = HL_FAMILIES[String(lang ?? '').toLowerCase().trim()] ?? null
+      if (family === null) return lines.map((line) => [{ type: 'plain', text: line }])
+      if (family === 'markup') return lines.map(tokenizeMarkupLine)
+
+      const syntax = HL_SYNTAX[family]
+      const keywords = HL_KEYWORDS[family] ?? new Set()
+      let inBlock = false
+      return lines.map((line) => {
+        const tokens = []
+        const push = (type, text) => { if (text !== '') tokens.push({ type, text }) }
+        let i = 0
+        while (i < line.length) {
+          if (inBlock) {
+            const end = line.indexOf(syntax.block[1], i)
+            if (end === -1) { push('com', line.slice(i)); i = line.length; break }
+            push('com', line.slice(i, end + syntax.block[1].length))
+            i = end + syntax.block[1].length
+            inBlock = false
+            continue
+          }
+          const rest = line.slice(i)
+          if (syntax.block && rest.startsWith(syntax.block[0])) {
+            const end = line.indexOf(syntax.block[1], i + syntax.block[0].length)
+            if (end === -1) { push('com', rest); inBlock = true; i = line.length; break }
+            push('com', line.slice(i, end + syntax.block[1].length))
+            i = end + syntax.block[1].length
+            continue
+          }
+          if (syntax.line && rest.startsWith(syntax.line)) { push('com', rest); break }
+          const head = rest[0]
+          if (syntax.quotes.includes(head)) {
+            // A string runs to its own quote, or to end of line when unterminated.
+            let end = i + 1
+            while (end < line.length) {
+              if (line[end] === '\\') { end += 2; continue }
+              if (line[end] === head) { end += 1; break }
+              end += 1
+            }
+            push('str', line.slice(i, end))
+            i = end
+            continue
+          }
+          const number = /^\d+(?:\.\d+)?(?:e[+-]?\d+)?/i.exec(rest)
+          if (number) { push('num', number[0]); i += number[0].length; continue }
+          const word = /^[A-Za-z_$][\w$]*/.exec(rest)
+          if (word) {
+            const value = word[0]
+            const after = line.slice(i + value.length)
+            if (keywords.has(value)) push('kw', value)
+            else if (/^\s*\(/.test(after)) push('fn', value)
+            else push('plain', value)
+            i += value.length
+            continue
+          }
+          push(/^[{}()[\];:,.<>=+\-*/%!&|^~?]/.test(rest) ? 'punc' : 'plain', head)
+          i += 1
+        }
+        return tokens.length > 0 ? tokens : [{ type: 'plain', text: '' }]
+      })
+    }
+
+    /** Tags, attributes and comments for html/xml/svg fences. */
+    function tokenizeMarkupLine(line) {
+      const tokens = []
+      const push = (type, text) => { if (text !== '') tokens.push({ type, text }) }
+      let i = 0
+      while (i < line.length) {
+        const rest = line.slice(i)
+        if (rest.startsWith('<!--')) {
+          const end = line.indexOf('-->', i)
+          const stop = end === -1 ? line.length : end + 3
+          push('com', line.slice(i, stop))
+          i = stop
+          continue
+        }
+        const tag = /^<\/?[A-Za-z][\w:-]*/.exec(rest)
+        if (tag) { push('tag', tag[0]); i += tag[0].length; continue }
+        const attr = /^[A-Za-z_:][\w:.-]*=/.exec(rest)
+        if (attr) { push('attr', attr[0].slice(0, -1)); push('punc', '='); i += attr[0].length; continue }
+        const quoted = /^(?:"[^"]*"|'[^']*')/.exec(rest)
+        if (quoted) { push('str', quoted[0]); i += quoted[0].length; continue }
+        if (rest[0] === '>') { push('punc', '>'); i += 1; continue }
+        push('plain', rest[0])
+        i += 1
+      }
+      return tokens.length > 0 ? tokens : [{ type: 'plain', text: '' }]
+    }
+
     function parseInline(text) {
       const out = []
       let i = 0
@@ -1513,6 +1669,11 @@ window.__ModuleLoader__.load({
         }
         if (rest.startsWith('![') && (match = /^!\[([^\]]*)\]\(\s*([^)\s]+)(?:\s+"[^"]*")?\s*\)/.exec(rest))) {
           out.push({ type: 'image', alt: match[1], src: match[2] })
+          i += match[0].length
+          continue
+        }
+        if (rest.startsWith('[^') && (match = /^\[\^([^\]\s]+)\]/.exec(rest))) {
+          out.push({ type: 'footnoteRef', id: match[1] })
           i += match[0].length
           continue
         }
@@ -1610,6 +1771,7 @@ window.__ModuleLoader__.load({
       if (/^#{1,6}\s/.test(value)) return true
       if (/^\s*>\s?/.test(value)) return true
       if (/^\s*[-*+]\s+/.test(value) || /^\s*\d+[.)]\s+/.test(value)) return true
+      if (/^\[\^[^\]\s]+\]:/.test(value)) return true
       if (/^\s*(?:-{3,}|\*{3,}|_{3,})\s*$/.test(value)) return true
       if (/^\s*<\/?div\b/i.test(value) || /^\s*<h[1-6]\b/i.test(value) || /^\s*<p\b/i.test(value)) return true
       if (/^\s*<br\s*\/?>\s*$/i.test(value)) return true
@@ -1624,6 +1786,7 @@ window.__ModuleLoader__.load({
     function parseMarkdown(text) {
       const lines = String(text ?? '').split(/\r?\n/)
       const blocks = []
+      const footnotes = []
       let i = 0
       let align = null
       while (i < lines.length) {
@@ -1659,11 +1822,23 @@ window.__ModuleLoader__.load({
         }
 
         if (/^```/.test(line)) {
+          // The info string names the language; anything else on it is ignored.
+          const info = /^```+\s*([\w+#.-]*)/.exec(line)
           const code = []
           i++
           while (i < lines.length && !/^```/.test(lines[i])) { code.push(lines[i]); i++ }
           i++
-          blocks.push({ type: 'code', text: code.join('\n') })
+          blocks.push({ type: 'code', text: code.join('\n'), lang: info ? info[1] : '' })
+          continue
+        }
+
+        // A footnote definition is collected and rendered once, at the end.
+        if ((match = /^\[\^([^\]\s]+)\]:\s*(.*)$/.exec(line))) {
+          const id = match[1]
+          const body = [match[2]]
+          i++
+          while (i < lines.length && /^\s{2,}\S/.test(lines[i])) { body.push(lines[i].trim()); i++ }
+          footnotes.push({ id, blocks: parseMarkdown(body.join('\n')) })
           continue
         }
 
@@ -1714,26 +1889,11 @@ window.__ModuleLoader__.load({
           continue
         }
 
-        const bullet = /^\s*[-*+]\s+(.*)$/
-        const numbered = /^\s*\d+[.)]\s+(.*)$/
-        if (bullet.test(line) || numbered.test(line)) {
-          const ordered = numbered.test(line)
-          const marker = ordered ? numbered : bullet
-          const items = []
-          while (i < lines.length) {
-            const item = marker.exec(lines[i])
-            if (!item) break
-            let content = item[1]
-            let checked = null
-            const task = /^\[([ xX])\]\s+([\s\S]*)$/.exec(content)
-            if (task) {
-              checked = task[1].toLowerCase() === 'x'
-              content = task[2]
-            }
-            items.push({ checked, inline: parseInline(content) })
-            i++
-          }
-          blocks.push({ type: 'list', ordered, items })
+        const markerMatch = /^(\s*)([-*+]|\d+[.)])\s+(.*)$/.exec(line)
+        if (markerMatch) {
+          const list = parseList(lines, i)
+          blocks.push(list.block)
+          i = list.next
           continue
         }
 
@@ -1750,7 +1910,61 @@ window.__ModuleLoader__.load({
         })
         blocks.push({ type: 'paragraph', align, inline })
       }
+      // Definitions are rendered once, after the body, the way GitHub does.
+      if (footnotes.length > 0) blocks.push({ type: 'footnotes', items: footnotes })
       return blocks
+    }
+
+    /**
+     * Parse one list, including the nested lists inside its items.
+     *
+     * Nesting is indentation: a marker deeper than the item above it becomes that
+     * item's child list, which is how Markdown reads it. Continuation lines
+     * indented under an item join that item's own text.
+     * @param {string[]} lines
+     * @param {number} start index of the first marker
+     * @returns {{block: object, next: number}}
+     */
+    function parseList(lines, start) {
+      const marker = /^(\s*)([-*+]|\d+[.)])\s+(.*)$/
+      const first = marker.exec(lines[start])
+      const baseIndent = first[1].length
+      const ordered = /\d/.test(first[2])
+      const items = []
+      let i = start
+      while (i < lines.length) {
+        const match = marker.exec(lines[i])
+        if (!match) break
+        const indent = match[1].length
+        if (indent < baseIndent) break
+        if (indent > baseIndent) {
+          if (items.length === 0) break
+          const nested = parseList(lines, i)
+          items[items.length - 1].children.push(nested.block)
+          i = nested.next
+          continue
+        }
+        // A different marker kind at the same depth starts a separate list.
+        if (/\d/.test(match[2]) !== ordered) break
+        let content = match[3]
+        let checked = null
+        const task = /^\[([ xX])\]\s+([\s\S]*)$/.exec(content)
+        if (task) {
+          checked = task[1].toLowerCase() === 'x'
+          content = task[2]
+        }
+        items.push({ checked, inline: parseInline(content), children: [] })
+        i++
+        const contentIndent = indent + match[2].length + 1
+        while (i < lines.length) {
+          const continuation = lines[i]
+          if (/^\s*$/.test(continuation) || marker.test(continuation)) break
+          if (continuation.search(/\S/) < contentIndent) break
+          items[items.length - 1].inline.push({ type: 'br' }, ...parseInline(continuation.trim()))
+          i++
+        }
+      }
+      return { block: { type: 'list', ordered, items }, next: i }
     }
 
     /* markdown-parser:end */
@@ -1766,6 +1980,8 @@ window.__ModuleLoader__.load({
           case 'em': return h('em', { key }, renderInline(node.children, base))
           case 'del': return h('del', { key }, renderInline(node.children, base))
           case 'br': return h('br', { key })
+          case 'footnoteRef': return h('sup', { key, className: 'gh-fnRef' },
+            h('a', { href: `#gh-fn-${node.id}` }, node.id))
           case 'link': return h('a', {
             key,
             href: safeHref(resolveRepoUrl(base, node.href, 'link')),
@@ -1800,8 +2016,22 @@ window.__ModuleLoader__.load({
             return h(`h${Math.min(6, Math.max(1, block.depth))}`, { key, className: alignClass(block.align) }, renderInline(block.inline, base))
           case 'paragraph':
             return h('p', { key, className: alignClass(block.align) }, renderInline(block.inline, base))
-          case 'code':
-            return h('pre', { key }, h('code', null, block.text))
+          case 'code': {
+            const codeLines = tokenizeCode(block.text, block.lang)
+            const children = []
+            codeLines.forEach((tokens, lineIndex) => {
+              children.push(h('span', { key: `l${lineIndex}`, className: 'gh-codeLine' },
+                tokens.map((token, tokenIndex) => (token.type === 'plain'
+                  ? token.text
+                  : h('span', {
+                    key: `t${lineIndex}-${tokenIndex}`,
+                    className: `gh-token-${token.type}`,
+                  }, token.text)))))
+              // A real newline between line spans keeps copied text correct.
+              if (lineIndex < codeLines.length - 1) children.push('\n')
+            })
+            return h('pre', { key }, h('code', null, children))
+          }
           case 'hr':
             return h('hr', { key })
           case 'quote':
@@ -1826,7 +2056,16 @@ window.__ModuleLoader__.load({
                   tabIndex: -1,
                   'aria-hidden': 'true',
                 }),
-              renderInline(item.inline, base))))
+              renderInline(item.inline, base),
+              // A nested list renders inside its parent item, as Markdown means it.
+              (item.children ?? []).length > 0 ? renderBlocks(item.children, t, base) : null)))
+          case 'footnotes':
+            return h('section', { key, className: 'gh-footnotes' },
+              h('h2', { className: 'gh-footnotesTitle' }, t('detail.footnotes')),
+              h('ol', null, block.items.map((item, n) => h('li', {
+                key: n,
+                id: `gh-fn-${item.id}`,
+              }, renderBlocks(item.blocks, t, base)))))
           case 'table':
             return h('div', { key, className: 'gh-tableWrap' },
               h('table', { className: 'gh-mdTable' },

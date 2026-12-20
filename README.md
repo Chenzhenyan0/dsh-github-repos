@@ -219,9 +219,9 @@ Three tabs sit above the list:
 - **Repository view (in-panel)**: clicking a repository name opens it inside DSH
   instead of a browser tab: header with stars, forks, default branch, language
   and last update; the README rendered the way GitHub renders it — headings,
-  tables, images, `[!NOTE]`-style callouts, task lists, and centred HTML blocks;
-  and a browsable file tree whose files preview as text. GitHub is still one
-  click away from the row.
+  tables, images, `[!NOTE]`-style callouts, task and nested lists, footnotes, and
+  syntax-highlighted code blocks; and a browsable file tree whose files preview as
+  text. GitHub is still one click away from the row.
 - **Create**: name, description, homepage, private/public, and optionally
   initialise with a README.
 - **Edit**: description, homepage, visibility.

@@ -26,8 +26,8 @@ if (from === -1 || to === -1) {
 }
 const region = from === -1 || to === -1 ? '' : source.slice(from + START.length, to)
 // eslint-disable-next-line no-new-func
-const { parseMarkdown, parseInline, safeHref, resolveRepoUrl } = new Function(
-  `${region}; return { parseMarkdown, parseInline, safeHref, resolveRepoUrl }`,
+const { parseMarkdown, parseInline, safeHref, resolveRepoUrl, tokenizeCode } = new Function(
+  `${region}; return { parseMarkdown, parseInline, safeHref, resolveRepoUrl, tokenizeCode }`,
 )()
 
 const results = []
@@ -117,6 +117,51 @@ const fence = firstBlock('```ts\nconst a = **b**\n```')
 check('fence becomes a code block', fence?.type === 'code' && fence?.text === 'const a = **b**', JSON.stringify(fence))
 check('inline code is not emphasis', parseInline('`**x**`')[0]?.type === 'code', JSON.stringify(parseInline('`**x**`')))
 check('soft-wrapped lines break', firstBlock('one\ntwo')?.inline?.some((n) => n.type === 'br'), JSON.stringify(firstBlock('one\ntwo')?.inline))
+
+// --- syntax highlighting ---------------------------------------------------
+const jsLines = tokenizeCode('const a = "x" // hi\nfunction f(1)', 'js')
+check('js keyword is a token', jsLines[0].some(t => t.type === 'kw' && t.text === 'const'), JSON.stringify(jsLines[0]))
+check('js string is a token', jsLines[0].some(t => t.type === 'str' && t.text === '"x"'), JSON.stringify(jsLines[0]))
+check('js comment is a token', jsLines[0].some(t => t.type === 'com' && t.text.startsWith('//')), JSON.stringify(jsLines[0]))
+check('js call name is a token', jsLines[1].some(t => t.type === 'fn' && t.text === 'f'), JSON.stringify(jsLines[1]))
+check('js number is a token', jsLines[1].some(t => t.type === 'num' && t.text === '1'), JSON.stringify(jsLines[1]))
+const unknownLang = tokenizeCode('const x = 1', 'notalanguage')
+check('unknown language stays plain', unknownLang.length === 1 && unknownLang[0].every(t => t.type === 'plain'), JSON.stringify(unknownLang))
+const blockComment = tokenizeCode('/* a\n b */', 'js')
+check('block comment spans lines', blockComment[0][0].type === 'com' && blockComment[1][0].type === 'com', JSON.stringify(blockComment))
+const markup = tokenizeCode('<a href="x">t</a>', 'html')
+check('markup tag is a token', markup[0].some(t => t.type === 'tag' && t.text === '<a'), JSON.stringify(markup[0]))
+check('markup attribute is a token', markup[0].some(t => t.type === 'attr' && t.text === 'href'), JSON.stringify(markup[0]))
+const pythonLine = tokenizeCode('def f():  # note', 'python')
+check('python keyword and comment', pythonLine[0].some(t => t.type === 'kw' && t.text === 'def') && pythonLine[0].some(t => t.type === 'com'), JSON.stringify(pythonLine[0]))
+const emptyLine = tokenizeCode('a\n\nb', 'js')
+check('blank code line yields one token', emptyLine[1].length === 1 && emptyLine[1][0].type === 'plain', JSON.stringify(emptyLine[1]))
+
+// The fence's info string must reach the block, or nothing can be highlighted.
+const fenceLang = parseMarkdown('```ts\nlet a = 1\n```')[0]
+check('fence language is captured', fenceLang?.lang === 'ts', JSON.stringify(fenceLang))
+check('fence without a language is empty', parseMarkdown('```\nx\n```')[0]?.lang === '', 'not empty')
+
+// --- nested lists ----------------------------------------------------------
+const nested = parseMarkdown('- a\n  - b\n  - c\n- d')[0]
+check('nested markers become a child list', nested?.items?.[0]?.children?.[0]?.items?.length === 2, JSON.stringify(nested?.items?.[0]))
+check('children stay with their parent item', nested?.items?.length === 2, JSON.stringify(nested?.items?.length))
+check('the sibling after a child list is kept', textOf(nested?.items?.[1]?.inline ?? []) === 'd', textOf(nested?.items?.[1]?.inline ?? []))
+const orderedNested = parseMarkdown('1. one\n   1. two')[0]
+check('ordered nesting keeps its kind', orderedNested?.ordered === true && orderedNested?.items?.[0]?.children?.[0]?.ordered === true, JSON.stringify(orderedNested))
+const mixedMarker = parseMarkdown('- a\n1. b')
+check('a different marker starts a new list', mixedMarker.length === 2 && mixedMarker[1]?.type === 'list', JSON.stringify(mixedMarker.map(b => b.type)))
+const continued = parseMarkdown('- first\n  continued here')[0]
+check('continuation joins the item text', continued?.items?.[0]?.inline?.some(n => n.type === 'text' && n.value.includes('continued')) === true, JSON.stringify(continued?.items?.[0]?.inline))
+
+// --- footnotes -------------------------------------------------------------
+const withFootnotes = parseMarkdown('Body[^1] more.\n\n[^1]: a note')
+check('inline footnote becomes a ref', withFootnotes[0]?.inline?.some(n => n.type === 'footnoteRef' && n.id === '1'), JSON.stringify(withFootnotes[0]?.inline))
+const footnoteBlock = withFootnotes[withFootnotes.length - 1]
+check('definitions are collected at the end', footnoteBlock?.type === 'footnotes' && footnoteBlock?.items?.[0]?.id === '1', JSON.stringify(footnoteBlock?.type))
+check('definition body is parsed', footnoteBlock?.items?.[0]?.blocks?.[0]?.type === 'paragraph', JSON.stringify(footnoteBlock?.items?.[0]?.blocks))
+const noFootnotes = parseMarkdown('just text')
+check('no footnote block without definitions', !noFootnotes.some(b => b.type === 'footnotes'), JSON.stringify(noFootnotes.map(b => b.type)))
 
 for (const result of results) {
   console.log(`${result.pass ? 'PASS' : 'FAIL'}  ${result.name}${result.pass ? '' : `  <- ${result.detail}`}`)
