@@ -5,6 +5,32 @@
 Notable changes to this bundle. Each version is tagged in the repository, so an
 install can pin one: `…/dsh-github-repos#v1.2.0`.
 
+## 1.2.1 — 2026-12-20
+
+### Changed
+
+- The in-panel README now renders the way GitHub renders one, instead of showing
+  its source. Added: a safe HTML subset (`<div align>`, `<h1>`–`<h6>`, `<p align>`,
+  `<br>`, `<a>`, `<img>`, `<strong>`, `<em>`, `<code>`), tables with column
+  alignment, `[!NOTE]` / `[!TIP]` / `[!IMPORTANT]` / `[!WARNING]` / `[!CAUTION]`
+  callouts, task lists, strikethrough, and GitHub's heading sizes with divider
+  rules.
+- README images now load (previously shown as a "[image]" placeholder). Relative
+  paths resolve against the repository — images through `raw.githubusercontent.com`,
+  links through the blob view — the way GitHub resolves them.
+- The parser was split into a pure AST half and a React half, so the parsing rules
+  are unit-tested outside the browser (`test/markdown.mjs`, 35 assertions).
+
+### Security
+
+- Loading images is the one place this panel now fetches from a third-party host,
+  as GitHub itself does. Mitigations: `loading="lazy"` and `referrerPolicy="no-referrer"`,
+  and only `http(s)` or repository-relative sources are rendered.
+- Links allow only `http(s)`, `mailto`, fragments and repository-relative paths;
+  anything else (for example `javascript:` or `data:`) becomes `#`. Disallowed HTML
+  tags are dropped while their text survives, as GitHub's sanitizer does. Nothing
+  is ever rendered as raw HTML.
+
 ## 1.2.0 — 2026-12-19
 
 ### Added

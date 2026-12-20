@@ -97,7 +97,11 @@ window.__ModuleLoader__.load({
       'detail.fileTooLarge': '文件过大，未预览。',
       'detail.binary': '二进制文件，未预览。',
       'detail.truncated': '预览已截断。',
-      'detail.imageLink': '[图片]',
+      'callout.note': '注意',
+      'callout.tip': '提示',
+      'callout.important': '重要',
+      'callout.warning': '警告',
+      'callout.caution': '谨慎',
       'detail.openFile': '在 GitHub 打开此文件',
       'detail.emptyDir': '这个目录是空的。',
       'repo.emptyStarred': '你还没有 Star 任何仓库。',
@@ -244,7 +248,11 @@ window.__ModuleLoader__.load({
       'detail.fileTooLarge': 'File too large to preview.',
       'detail.binary': 'Binary file, not previewed.',
       'detail.truncated': 'Preview truncated.',
-      'detail.imageLink': '[image]',
+      'callout.note': 'Note',
+      'callout.tip': 'Tip',
+      'callout.important': 'Important',
+      'callout.warning': 'Warning',
+      'callout.caution': 'Caution',
       'detail.openFile': 'Open this file on GitHub',
       'detail.emptyDir': 'This directory is empty.',
       'repo.emptyStarred': 'No starred repositories yet.',
@@ -506,23 +514,63 @@ window.__ModuleLoader__.load({
 .gh-fileType { flex: 0 0 auto; width: 34px; font-size: 11px; color: var(--dsw-alias-label-tertiary); }
 .gh-fileName { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .gh-fileSize { flex: 0 0 auto; font-size: 11px; color: var(--dsw-alias-label-tertiary); }
-.gh-md { font-size: 13px; line-height: 20px; color: var(--dsw-alias-label-primary); }
-.gh-md > * { margin: 0 0 8px; }
+/* README body, sized and spaced like a GitHub README: larger headings with
+   divider rules, 16px block rhythm, tables with header fills, callouts. */
+.gh-md { font-size: 14px; line-height: 1.6; color: var(--dsw-alias-label-primary); }
+.gh-md > *:first-child { margin-top: 0; }
 .gh-md > *:last-child { margin-bottom: 0; }
-.gh-md h1, .gh-md h2, .gh-md h3, .gh-md h4 { font-weight: 600; line-height: 1.3; margin-top: 14px; }
-.gh-md h1 { font-size: 18px; } .gh-md h2 { font-size: 16px; }
-.gh-md h3 { font-size: 14px; } .gh-md h4 { font-size: 13px; }
+.gh-md h1, .gh-md h2, .gh-md h3, .gh-md h4, .gh-md h5, .gh-md h6 {
+  font-weight: 600; line-height: 1.25; margin: 24px 0 16px; }
+.gh-md h1 { font-size: 1.75em; padding-bottom: .3em;
+  border-bottom: 1px solid var(--dsw-alias-border-l3); }
+.gh-md h2 { font-size: 1.4em; padding-bottom: .3em;
+  border-bottom: 1px solid var(--dsw-alias-border-l2); }
+.gh-md h3 { font-size: 1.2em; }
+.gh-md h4 { font-size: 1em; }
+.gh-md h5 { font-size: .9em; }
+.gh-md h6 { font-size: .85em; color: var(--dsw-alias-label-secondary); }
+.gh-md p { margin: 0 0 16px; }
+.gh-md ul, .gh-md ol { margin: 0 0 16px; padding-left: 2em; }
+.gh-md li + li { margin-top: .25em; }
+.gh-md .gh-taskItem { list-style: none; margin-left: -1.4em; }
+.gh-md .gh-taskItem input { margin-right: .5em; vertical-align: middle; }
+.gh-md a { color: var(--dsw-alias-brand-primary); text-decoration: none; }
+.gh-md a:hover { text-decoration: underline; }
+.gh-md strong { font-weight: 600; }
 .gh-md code { font-family: var(--ds-font-family-code, ui-monospace, Consolas, monospace);
-  font-size: 12px; padding: 1px 4px; border-radius: var(--dsw-radius-xs);
-  background: var(--dsw-alias-bg-layer-3); }
-.gh-md pre { overflow-x: auto; padding: 10px 12px; border-radius: var(--dsw-radius-md);
-  background: var(--dsw-alias-bg-layer-3); border: 0.5px solid var(--dsw-alias-border-l2); }
-.gh-md pre code { padding: 0; background: transparent; font-size: 12px; line-height: 18px; }
-.gh-md blockquote { margin-left: 0; padding-left: 10px;
-  border-left: 2px solid var(--dsw-alias-border-l3); color: var(--dsw-alias-label-secondary); }
-.gh-md ul, .gh-md ol { padding-left: 20px; }
-.gh-md a { color: var(--dsw-alias-brand-primary); }
-.gh-md hr { border: 0; border-top: 0.5px solid var(--dsw-alias-border-l2); margin: 12px 0; }
+  font-size: .9em; padding: .2em .4em; border-radius: var(--dsw-radius-xs);
+  background: color-mix(in srgb, var(--dsw-alias-label-primary) 10%, transparent); }
+.gh-md pre { overflow-x: auto; margin: 0 0 16px; padding: 14px 16px;
+  border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-layer-3);
+  border: 0.5px solid var(--dsw-alias-border-l2); }
+.gh-md pre code { padding: 0; background: transparent; font-size: 12px; line-height: 1.5; }
+.gh-md blockquote { margin: 0 0 16px; padding: 0 1em; color: var(--dsw-alias-label-secondary);
+  border-left: .25em solid var(--dsw-alias-border-l3); }
+.gh-md hr { height: .25em; margin: 24px 0; border: 0;
+  background: var(--dsw-alias-border-l2); }
+.gh-md .gh-align-center { text-align: center; }
+.gh-md .gh-align-right { text-align: right; }
+.gh-md .gh-align-left { text-align: left; }
+.gh-md .gh-mdImg { max-width: 100%; height: auto; border-radius: var(--dsw-radius-sm); }
+.gh-md .gh-tableWrap { overflow-x: auto; margin: 0 0 16px; }
+.gh-md .gh-mdTable { border-collapse: collapse; width: 100%; font-size: 13px; }
+.gh-md .gh-mdTable th, .gh-md .gh-mdTable td { padding: 6px 13px;
+  border: 1px solid var(--dsw-alias-border-l2); }
+.gh-md .gh-mdTable th { background: var(--dsw-alias-bg-layer-2); font-weight: 600; }
+.gh-md .gh-mdTable tbody tr:nth-child(2n) td { background: var(--dsw-alias-bg-layer-1); }
+.gh-md .gh-callout { display: flex; flex-direction: column; gap: 4px;
+  margin: 0 0 16px; padding: 10px 12px; border-radius: var(--dsw-radius-sm);
+  border-left: .25em solid var(--dsw-alias-brand-primary);
+  background: var(--dsw-alias-bg-layer-2); }
+.gh-md .gh-calloutLabel { font-size: 12px; font-weight: 600;
+  color: var(--dsw-alias-brand-primary); }
+.gh-md .gh-calloutBody > *:last-child { margin-bottom: 0; }
+.gh-md .gh-callout-tip { border-left-color: var(--dsw-alias-state-success-primary); }
+.gh-md .gh-callout-tip .gh-calloutLabel { color: var(--dsw-alias-state-success-primary); }
+.gh-md .gh-callout-warning { border-left-color: var(--dsw-alias-state-warn-primary); }
+.gh-md .gh-callout-warning .gh-calloutLabel { color: var(--dsw-alias-state-warn-primary); }
+.gh-md .gh-callout-caution { border-left-color: var(--dsw-alias-state-error-primary); }
+.gh-md .gh-callout-caution .gh-calloutLabel { color: var(--dsw-alias-state-error-primary); }
 .gh-pre { margin: 0; max-height: 420px; overflow: auto; padding: 10px 12px;
   border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-layer-3);
   border: 0.5px solid var(--dsw-alias-border-l2);
@@ -1393,114 +1441,415 @@ window.__ModuleLoader__.load({
             }, t('repo.open')))))
     }
 
+    /* markdown-parser:start */
+
     /**
-     * Inline markdown: code, bold, italic, links. Built as React nodes, never as
-     * HTML, so a README cannot inject markup into the panel.
+     * README parser, read the way GitHub reads a README.
+     *
+     * Two layers on purpose: this half produces a plain AST and knows nothing about
+     * React, so it can be unit-tested outside the browser; the renderer below turns
+     * the AST into React nodes. Nothing here ever produces HTML text, so a README
+     * cannot inject markup — the HTML subset it understands is decoded into nodes.
+     *
+     * Supported HTML, which is what the GitHub-flavoured READMEs in the wild use:
+     * `<div align>` regions, `<h1>`–`<h6>`, `<p align>`, `<br>`, `<a href>`,
+     * `<img src alt>`, `<strong>/<b>`, `<em>/<i>`, `<code>`, and comments. Any other
+     * tag is dropped while its text content survives, as GitHub's sanitizer does.
      */
-    function renderInline(text, t) {
-      const pattern = /(`[^`\n]+`|\*\*[^*\n]+\*\*|\*[^*\n]+\*|!\[[^\]]*\]\([^)\s]+\)|\[[^\]\n]+\]\([^)\s]+\))/g
-      const nodes = []
-      let last = 0
-      let match
-      let index = 0
-      while ((match = pattern.exec(text)) !== null) {
-        if (match.index > last) nodes.push(text.slice(last, match.index))
-        const token = match[0]
-        const key = `inline-${index++}`
-        if (token.startsWith('`')) {
-          nodes.push(h('code', { key }, token.slice(1, -1)))
-        } else if (token.startsWith('**')) {
-          nodes.push(h('strong', { key }, token.slice(2, -2)))
-        } else if (token.startsWith('![')) {
-          // Images are shown as a labelled placeholder: loading remote images
-          // would let a README fetch from arbitrary hosts and could be huge.
-          const alt = token.slice(2, token.indexOf(']'))
-          nodes.push(h('span', { key, className: 'gh-hint' }, `${t('detail.imageLink')} ${alt}`))
-        } else if (token.startsWith('[')) {
-          const close = token.indexOf(']')
-          nodes.push(h('a', {
-            key,
-            href: token.slice(close + 2, -1),
-            target: '_blank',
-            rel: 'noreferrer noopener',
-          }, token.slice(1, close)))
-        } else {
-          nodes.push(h('em', { key }, token.slice(1, -1)))
-        }
-        last = pattern.lastIndex
-      }
-      if (last < text.length) nodes.push(text.slice(last))
-      return nodes
+
+    /** Remove tags from a fragment whose inner text is taken literally. */
+    function stripTags(value) {
+      return String(value ?? '').replace(/<[^>]*>/g, '')
     }
 
     /**
-     * Block markdown, enough for READMEs: headings, fences, lists, quotes, rules.
-     * Tables are left as their source lines rather than guessed at.
+     * Allow only hrefs that cannot execute: http(s), mailto, fragments, and
+     * relative paths. Anything with a scheme outside that list becomes `#`.
      */
-    function renderMarkdown(text, t) {
+    function safeHref(value) {
+      const url = String(value ?? '').trim()
+      if (url === '') return ''
+      if (/^(?:https?:|mailto:)/i.test(url)) return url
+      if (/^(?:#|\/|\.{1,2}\/)/.test(url)) return url
+      if (/^[^:]+$/.test(url)) return url
+      return '#'
+    }
+
+    /**
+     * Resolve a README-relative URL the way GitHub does: images through raw
+     * content, everything else through the blob view.
+     *
+     * Without this a relative image would be requested from the DSH page origin and
+     * simply fail, which is why relative images never appeared before.
+     * @param {{owner?: string, repo?: string, branch?: string} | null} base
+     * @param {string} value
+     * @param {'image'|'link'} kind
+     */
+    function resolveRepoUrl(base, value, kind) {
+      const url = String(value ?? '').trim()
+      if (url === '') return ''
+      if (/^(?:https?:|mailto:)/i.test(url)) return url
+      if (url.startsWith('#')) return url
+      if (!base || !base.owner || !base.repo) return url
+      const branch = base.branch || 'main'
+      const clean = url.replace(/^\.?\//, '')
+      return kind === 'image'
+        ? `https://raw.githubusercontent.com/${base.owner}/${base.repo}/${branch}/${clean}`
+        : `https://github.com/${base.owner}/${base.repo}/blob/${branch}/${clean}`
+    }
+
+    function parseInline(text) {
+      const out = []
+      let i = 0
+      let match
+      const pushText = (value) => { if (value) out.push({ type: 'text', value }) }
+      while (i < text.length) {
+        const rest = text.slice(i)
+
+        if (rest[0] === '`' && (match = /^`([^`\n]+)`/.exec(rest))) {
+          out.push({ type: 'code', value: match[1] })
+          i += match[0].length
+          continue
+        }
+        if (rest.startsWith('![') && (match = /^!\[([^\]]*)\]\(\s*([^)\s]+)(?:\s+"[^"]*")?\s*\)/.exec(rest))) {
+          out.push({ type: 'image', alt: match[1], src: match[2] })
+          i += match[0].length
+          continue
+        }
+        if (rest[0] === '[' && (match = /^\[([^\]]+)\]\(\s*([^)\s]*)(?:\s+"[^"]*")?\s*\)/.exec(rest))) {
+          out.push({ type: 'link', href: match[2], children: parseInline(match[1]) })
+          i += match[0].length
+          continue
+        }
+        if (rest[0] === '<' && (match = /^<(https?:\/\/[^>\s]+)>/.exec(rest))) {
+          out.push({ type: 'link', href: match[1], children: [{ type: 'text', value: match[1] }] })
+          i += match[0].length
+          continue
+        }
+        if (rest.startsWith('<!--')) {
+          const end = rest.indexOf('-->')
+          i += end === -1 ? rest.length : end + 3
+          continue
+        }
+        if (/^<br\s*\/?>/i.test(rest)) {
+          match = /^<br\s*\/?>/i.exec(rest)
+          out.push({ type: 'br' })
+          i += match[0].length
+          continue
+        }
+        if ((match = /^<a\s[^>]*href=["']([^"']*)["'][^>]*>([\s\S]*?)<\/a>/i.exec(rest))) {
+          out.push({ type: 'link', href: match[1], children: [{ type: 'text', value: stripTags(match[2]) }] })
+          i += match[0].length
+          continue
+        }
+        if ((match = /^<(strong|b)>([\s\S]*?)<\/\1>/i.exec(rest))) {
+          out.push({ type: 'strong', children: [{ type: 'text', value: stripTags(match[2]) }] })
+          i += match[0].length
+          continue
+        }
+        if ((match = /^<(em|i)>([\s\S]*?)<\/\1>/i.exec(rest))) {
+          out.push({ type: 'em', children: [{ type: 'text', value: stripTags(match[2]) }] })
+          i += match[0].length
+          continue
+        }
+        if ((match = /^<code>([\s\S]*?)<\/code>/i.exec(rest))) {
+          out.push({ type: 'code', value: stripTags(match[1]) })
+          i += match[0].length
+          continue
+        }
+        if ((match = /^<img\s[^>]*>/i.exec(rest))) {
+          const src = /src=["']([^"']*)["']/i.exec(match[0])
+          const alt = /alt=["']([^"']*)["']/i.exec(match[0])
+          if (src) out.push({ type: 'image', alt: alt ? alt[1] : '', src: src[1] })
+          i += match[0].length
+          continue
+        }
+        // Any other tag is dropped; its text content arrives as ordinary text.
+        if ((match = /^<\/?[a-zA-Z][^>]*>/.exec(rest))) {
+          i += match[0].length
+          continue
+        }
+        if (rest.startsWith('**') && (match = /^\*\*([^\n]+?)\*\*/.exec(rest))) {
+          out.push({ type: 'strong', children: parseInline(match[1]) })
+          i += match[0].length
+          continue
+        }
+        if (rest.startsWith('__') && (match = /^__([^\n]+?)__/.exec(rest))) {
+          out.push({ type: 'strong', children: parseInline(match[1]) })
+          i += match[0].length
+          continue
+        }
+        if (rest.startsWith('~~') && (match = /^~~([^\n]+?)~~/.exec(rest))) {
+          out.push({ type: 'del', children: parseInline(match[1]) })
+          i += match[0].length
+          continue
+        }
+        if (rest[0] === '*' && (match = /^\*([^*\n]+)\*/.exec(rest))) {
+          out.push({ type: 'em', children: parseInline(match[1]) })
+          i += match[0].length
+          continue
+        }
+        if (rest[0] === '_' && (match = /^_([^_\n]+)_/.exec(rest))) {
+          out.push({ type: 'em', children: parseInline(match[1]) })
+          i += match[0].length
+          continue
+        }
+
+        let next = i + 1
+        while (next < text.length && !'`![<*_~'.includes(text[next])) next++
+        pushText(text.slice(i, next))
+        i = next
+      }
+      return out
+    }
+
+    /** True for a line that opens a block, so a paragraph knows where it stops. */
+    function startsBlock(value, nextValue) {
+      if (/^\s*$/.test(value)) return true
+      if (/^```/.test(value)) return true
+      if (/^#{1,6}\s/.test(value)) return true
+      if (/^\s*>\s?/.test(value)) return true
+      if (/^\s*[-*+]\s+/.test(value) || /^\s*\d+[.)]\s+/.test(value)) return true
+      if (/^\s*(?:-{3,}|\*{3,}|_{3,})\s*$/.test(value)) return true
+      if (/^\s*<\/?div\b/i.test(value) || /^\s*<h[1-6]\b/i.test(value) || /^\s*<p\b/i.test(value)) return true
+      if (/^\s*<br\s*\/?>\s*$/i.test(value)) return true
+      if (value.includes('|') && /^\s*\|?\s*:?-{1,}:?\s*(?:\|\s*:?-{1,}:?\s*)*\|?\s*$/.test(nextValue ?? '')) return true
+      return false
+    }
+
+    function parseTableRow(value) {
+      return value.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map((cell) => cell.trim())
+    }
+
+    function parseMarkdown(text) {
       const lines = String(text ?? '').split(/\r?\n/)
       const blocks = []
       let i = 0
-      let key = 0
-      const nextKey = () => `block-${key++}`
+      let align = null
       while (i < lines.length) {
         const line = lines[i]
+        const next = lines[i + 1]
         if (/^\s*$/.test(line)) { i++; continue }
+        let match
+
+        // <div align="center"> opens a region that centres everything inside it.
+        if ((match = /^\s*<div\b([^>]*)>\s*$/i.exec(line))) {
+          const found = /align=["']?(center|right|left)/i.exec(match[1])
+          if (found) align = found[1].toLowerCase()
+          i++
+          continue
+        }
+        if (/^\s*<\/div>\s*$/i.test(line)) { align = null; i++; continue }
+        if (/^\s*<br\s*\/?>\s*$/i.test(line)) { i++; continue }
+
+        if ((match = /^\s*<h([1-6])\b[^>]*>([\s\S]*)<\/h\1>\s*$/i.exec(line))) {
+          blocks.push({ type: 'heading', depth: Number(match[1]), align, inline: parseInline(match[2].trim()) })
+          i++
+          continue
+        }
+        if ((match = /^\s*<p\b([^>]*)>([\s\S]*)<\/p>\s*$/i.exec(line))) {
+          const found = /align=["']?(center|right|left)/i.exec(match[1])
+          blocks.push({
+            type: 'paragraph',
+            align: found ? found[1].toLowerCase() : align,
+            inline: parseInline(match[2].trim()),
+          })
+          i++
+          continue
+        }
 
         if (/^```/.test(line)) {
           const code = []
           i++
           while (i < lines.length && !/^```/.test(lines[i])) { code.push(lines[i]); i++ }
           i++
-          blocks.push(h('pre', { key: nextKey() }, h('code', null, code.join('\n'))))
+          blocks.push({ type: 'code', text: code.join('\n') })
           continue
         }
-        const heading = /^(#{1,4})\s+(.*)$/.exec(line)
-        if (heading) {
-          blocks.push(h(`h${heading[1].length}`, { key: nextKey() }, renderInline(heading[2], t)))
+
+        if (line.includes('|') && /^\s*\|?\s*:?-{1,}:?\s*(?:\|\s*:?-{1,}:?\s*)*\|?\s*$/.test(next ?? '')) {
+          const aligns = parseTableRow(next).map((cell) => {
+            const left = cell.startsWith(':')
+            const right = cell.endsWith(':')
+            return left && right ? 'center' : right ? 'right' : left ? 'left' : null
+          })
+          const header = parseTableRow(line).map((cell) => parseInline(cell))
+          i += 2
+          const rows = []
+          while (i < lines.length && lines[i].includes('|') && !/^\s*$/.test(lines[i])) {
+            rows.push(parseTableRow(lines[i]).map((cell) => parseInline(cell)))
+            i++
+          }
+          blocks.push({ type: 'table', align: aligns, header, rows })
+          continue
+        }
+
+        if ((match = /^(#{1,6})\s+(.*)$/.exec(line))) {
+          blocks.push({ type: 'heading', depth: match[1].length, align, inline: parseInline(match[2].trim()) })
           i++
           continue
         }
         if (/^\s*(?:-{3,}|\*{3,}|_{3,})\s*$/.test(line)) {
-          blocks.push(h('hr', { key: nextKey() }))
+          blocks.push({ type: 'hr' })
           i++
           continue
         }
+
         if (/^\s*>\s?/.test(line)) {
-          const quote = []
+          const quoted = []
           while (i < lines.length && /^\s*>\s?/.test(lines[i])) {
-            quote.push(lines[i].replace(/^\s*>\s?/, ''))
+            quoted.push(lines[i].replace(/^\s*>\s?/, ''))
             i++
           }
-          blocks.push(h('blockquote', { key: nextKey() },
-            quote.map((entry, n) => h('div', { key: n }, renderInline(entry, t)))))
+          const callout = /^\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*$/i.exec(quoted[0] ?? '')
+          if (callout) {
+            blocks.push({
+              type: 'callout',
+              kind: callout[1].toLowerCase(),
+              blocks: parseMarkdown(quoted.slice(1).join('\n')),
+            })
+          } else {
+            blocks.push({ type: 'quote', blocks: parseMarkdown(quoted.join('\n')) })
+          }
           continue
         }
-        const bullet = /^\s*[-*+]\s+/
-        const numbered = /^\s*\d+[.)]\s+/
+
+        const bullet = /^\s*[-*+]\s+(.*)$/
+        const numbered = /^\s*\d+[.)]\s+(.*)$/
         if (bullet.test(line) || numbered.test(line)) {
           const ordered = numbered.test(line)
           const marker = ordered ? numbered : bullet
           const items = []
-          while (i < lines.length && marker.test(lines[i])) {
-            items.push(lines[i].replace(marker, ''))
+          while (i < lines.length) {
+            const item = marker.exec(lines[i])
+            if (!item) break
+            let content = item[1]
+            let checked = null
+            const task = /^\[([ xX])\]\s+([\s\S]*)$/.exec(content)
+            if (task) {
+              checked = task[1].toLowerCase() === 'x'
+              content = task[2]
+            }
+            items.push({ checked, inline: parseInline(content) })
             i++
           }
-          blocks.push(h(ordered ? 'ol' : 'ul', { key: nextKey() },
-            items.map((entry, n) => h('li', { key: n }, renderInline(entry, t)))))
+          blocks.push({ type: 'list', ordered, items })
           continue
         }
+
         const paragraph = []
-        const startsBlock = (value) => /^\s*$/.test(value) || /^```/.test(value) || /^#{1,4}\s/.test(value)
-          || bullet.test(value) || numbered.test(value) || /^\s*>\s?/.test(value)
-        while (i < lines.length && !startsBlock(lines[i])) { paragraph.push(lines[i]); i++ }
+        while (i < lines.length && !startsBlock(lines[i], lines[i + 1])) {
+          paragraph.push(lines[i])
+          i++
+        }
         if (paragraph.length === 0) { i++; continue }
-        blocks.push(h('p', { key: nextKey() },
-          paragraph.map((entry, n) => h(React.Fragment, { key: n },
-            renderInline(entry, t),
-            n < paragraph.length - 1 ? h('br') : null))))
+        const inline = []
+        paragraph.forEach((entry, index) => {
+          if (index > 0) inline.push({ type: 'br' })
+          inline.push(...parseInline(entry))
+        })
+        blocks.push({ type: 'paragraph', align, inline })
       }
       return blocks
+    }
+
+    /* markdown-parser:end */
+
+    /** Render parsed inline nodes. Text becomes text, never markup. */
+    function renderInline(nodes, base) {
+      return nodes.map((node, index) => {
+        const key = `i-${index}`
+        switch (node.type) {
+          case 'text': return node.value
+          case 'code': return h('code', { key }, node.value)
+          case 'strong': return h('strong', { key }, renderInline(node.children, base))
+          case 'em': return h('em', { key }, renderInline(node.children, base))
+          case 'del': return h('del', { key }, renderInline(node.children, base))
+          case 'br': return h('br', { key })
+          case 'link': return h('a', {
+            key,
+            href: safeHref(resolveRepoUrl(base, node.href, 'link')),
+            target: '_blank',
+            rel: 'noreferrer noopener',
+          }, renderInline(node.children, base))
+          case 'image': {
+            const src = safeHref(resolveRepoUrl(base, node.src, 'image'))
+            if (!/^https?:/i.test(src) && !/^[^:]+$/.test(src)) return h('span', { key, className: 'gh-hint' }, node.alt)
+            return h('img', {
+              key,
+              src,
+              alt: node.alt ?? '',
+              loading: 'lazy',
+              referrerPolicy: 'no-referrer',
+              className: 'gh-mdImg',
+            })
+          }
+          default: return null
+        }
+      })
+    }
+
+    const alignClass = (value) => (value ? `gh-align-${value}` : undefined)
+
+    /** Render parsed blocks as React nodes. */
+    function renderBlocks(blocks, t, base) {
+      return blocks.map((block, index) => {
+        const key = `b-${index}`
+        switch (block.type) {
+          case 'heading':
+            return h(`h${Math.min(6, Math.max(1, block.depth))}`, { key, className: alignClass(block.align) }, renderInline(block.inline, base))
+          case 'paragraph':
+            return h('p', { key, className: alignClass(block.align) }, renderInline(block.inline, base))
+          case 'code':
+            return h('pre', { key }, h('code', null, block.text))
+          case 'hr':
+            return h('hr', { key })
+          case 'quote':
+            return h('blockquote', { key }, renderBlocks(block.blocks, t, base))
+          case 'callout':
+            return h('div', { key, className: `gh-callout gh-callout-${block.kind}` },
+              h('span', { className: 'gh-calloutLabel' }, t(`callout.${block.kind}`)),
+              h('div', { className: 'gh-calloutBody' }, renderBlocks(block.blocks, t, base)))
+          case 'list':
+            return h(block.ordered ? 'ol' : 'ul', { key },
+              block.items.map((item, n) => h('li', {
+                key: n,
+                className: item.checked === null ? undefined : 'gh-taskItem',
+              },
+              item.checked === null
+                ? null
+                : h('input', {
+                  type: 'checkbox',
+                  checked: item.checked,
+                  disabled: true,
+                  readOnly: true,
+                  tabIndex: -1,
+                  'aria-hidden': 'true',
+                }),
+              renderInline(item.inline, base))))
+          case 'table':
+            return h('div', { key, className: 'gh-tableWrap' },
+              h('table', { className: 'gh-mdTable' },
+                h('thead', null,
+                  h('tr', null, block.header.map((cell, n) => h('th', {
+                    key: n,
+                    style: block.align[n] ? { textAlign: block.align[n] } : undefined,
+                  }, renderInline(cell, base))))),
+                h('tbody', null,
+                  block.rows.map((row, r) => h('tr', { key: r },
+                    row.map((cell, c) => h('td', {
+                      key: c,
+                      style: block.align[c] ? { textAlign: block.align[c] } : undefined,
+                    }, renderInline(cell, base))))))))
+          default:
+            return null
+        }
+      })
+    }
+
+    /** Entry point used by the repository view. */
+    function renderMarkdown(text, t, base) {
+      return renderBlocks(parseMarkdown(text), t, base)
     }
 
     // --------------------------------------------------------------- detail
@@ -1664,7 +2013,11 @@ window.__ModuleLoader__.load({
               : readme === null
                 ? h('p', { className: 'gh-hint' }, t('detail.noReadme'))
                 : h('div', { className: 'gh-md' },
-                  renderMarkdown(readme.text, t),
+                  renderMarkdown(readme.text, t, {
+                    owner: target.owner,
+                    repo: target.name,
+                    branch: repo?.defaultBranch ?? target.defaultBranch ?? 'main',
+                  }),
                   readme.truncated ? h('p', { className: 'gh-hint' }, t('detail.truncated')) : null))),
 
         h('div', { key: 'files', className: 'gh-card gh-card-pad' },

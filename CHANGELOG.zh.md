@@ -5,6 +5,29 @@
 本 bundle 的重要变更。每个版本都在仓库里打了 tag，因此安装可以钉到某个版本：
 `…/dsh-github-repos#v1.2.0`。
 
+## 1.2.1 — 2026-12-20
+
+### 变更
+
+- 面板内 README 改为按 GitHub 的方式渲染，而不是显示源码。新增支持：安全的 HTML
+  子集（`<div align>`、`<h1>`–`<h6>`、`<p align>`、`<br>`、`<a>`、`<img>`、
+  `<strong>`、`<em>`、`<code>`）、带列对齐的表格、`[!NOTE]` / `[!TIP]` /
+  `[!IMPORTANT]` / `[!WARNING]` / `[!CAUTION]` 提示框、任务列表、删除线，以及
+  GitHub 那种带分隔线的标题字号。
+- README 图片现在会真正加载（之前显示为「[图片]」占位）。相对路径按仓库解析——
+  图片走 `raw.githubusercontent.com`，链接走 blob 视图，与 GitHub 一致。
+- 解析器拆成"纯 AST"与"React 渲染"两层，因此解析规则可以在浏览器外单测
+  （`test/markdown.mjs`，35 条断言）。
+
+### 安全
+
+- 加载图片是这个面板唯一会向第三方主机取内容的地方，GitHub 本身也如此。缓解措施：
+  `loading="lazy"` 与 `referrerPolicy="no-referrer"`，且只渲染 `http(s)` 或
+  仓库相对路径的图源。
+- 链接只允许 `http(s)`、`mailto`、页内锚点与仓库相对路径；其余（如 `javascript:`、
+  `data:`）一律替换成 `#`。不允许的 HTML 标签被丢弃、其文字保留，与 GitHub 的
+  净化行为一致。任何内容都不会以原始 HTML 渲染。
+
 ## 1.2.0 — 2026-12-19
 
 ### 新增
