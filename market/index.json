@@ -57,6 +57,18 @@
       },
       "versions": [
         {
+          "version": "1.3.0",
+          "publishTimestamp": 1797745549,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/Chenzhenyan0/dsh-github-repos",
+            "commit": "d8156665b41db3f3d98bbae3e3cbd60a40b31f55"
+          },
+          "engines": {
+            "dsh": "^0.3.0-rc.4"
+          }
+        },
+        {
           "version": "1.2.1",
           "publishTimestamp": 1797743706,
           "source": {
