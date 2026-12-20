@@ -37,14 +37,15 @@ Releases are described in [CHANGELOG.md](CHANGELOG.md).
 
 ### From the DSH Discover page
 
-The repository also publishes a format-1 **plugin market index**, so DSH can list
+This repository also publishes a format-1 **plugin market index**, so DSH can list
 this plugin in its Discover tab. Add one of these under
 **Plugins → Discover → Index sources**:
 
-- `https://cdn.jsdelivr.net/gh/Chenzhenyan0/dsh-github-repos@main/market/index.json`
-  — a CDN copy; prefer it where `raw.githubusercontent.com` is throttled.
 - `https://raw.githubusercontent.com/Chenzhenyan0/dsh-github-repos/main/market/index.json`
-  — the canonical GitHub copy.
+  — the canonical GitHub copy, and the one measured working here.
+- `https://cdn.jsdelivr.net/gh/Chenzhenyan0/dsh-github-repos@main/market/index.json`
+  — a CDN copy. Useful where the canonical host is throttled, but it has been
+  observed resetting connections from some networks; treat it as the spare.
 
 Both serve the same file and either works as a source; only one is needed.
 

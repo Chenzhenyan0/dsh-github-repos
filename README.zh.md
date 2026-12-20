@@ -36,10 +36,10 @@ https://github.com/Chenzhenyan0/dsh-github-repos#v1.2.0
 仓库里同时发布了一份**格式 1 的插件市场索引**，DSH 的 Discover 页可以据此列出本插件。
 在 **Plugins → Discover → 索引源（Index sources）** 里加**其中一个**即可：
 
-- `https://cdn.jsdelivr.net/gh/Chenzhenyan0/dsh-github-repos@main/market/index.json`
-  —— CDN 副本；`raw.githubusercontent.com` 被限速时优先用它。
 - `https://raw.githubusercontent.com/Chenzhenyan0/dsh-github-repos/main/market/index.json`
-  —— GitHub 原始副本。
+  —— GitHub 原始副本，也是本机实测可用的那条。
+- `https://cdn.jsdelivr.net/gh/Chenzhenyan0/dsh-github-repos@main/market/index.json`
+  —— CDN 副本。原始站被限速时可用，但实测在部分网络会被重置连接，当备用。
 
 两者内容相同，加一个就够。
 

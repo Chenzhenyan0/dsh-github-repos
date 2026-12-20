@@ -11,14 +11,13 @@ so an install is reproducible.
 Add one of these once in DSH — **Plugins → Discover → Index sources**:
 
 ```
-https://cdn.jsdelivr.net/gh/Chenzhenyan0/dsh-github-repos@main/market/index.json
 https://raw.githubusercontent.com/Chenzhenyan0/dsh-github-repos/main/market/index.json
+https://cdn.jsdelivr.net/gh/Chenzhenyan0/dsh-github-repos@main/market/index.json
 ```
 
-The first is the CDN copy; the second is canonical. Both return the same document
-and either works as a source. Prefer the CDN where `raw.githubusercontent.com` is
-throttled or reset mid-connection — that happened on the machine this index was
-built on, and the CDN did not show it.
+The first is canonical and was the one measured working; the second is a CDN copy
+that has been observed resetting connections from some networks, so keep it as the
+spare rather than the default. Both return the same document — only one is needed.
 
 The Discover tab and the `plugin_market` agent tool then search it. This file is
 validated with the Host's own validator (`@deepseek-ai/dsh-plugin-market-index`)
