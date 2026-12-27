@@ -5,6 +5,14 @@
 Notable changes to this bundle. Each version is tagged in the repository, so an
 install can pin one: `…/dsh-github-repos#v1.2.0`.
 
+## 1.3.1 — 2026-12-27
+
+### Changed
+
+- `engines.dsh` now accepts `^0.4.0-rc.1`. DSH 0.4.0-rc.1 refused the previous
+  `^0.3.0-rc.4` range, so the plugin stopped loading after the upgrade; no code
+  changed, and the full test suite passes unchanged on the new release.
+
 ## 1.3.0 — 2026-12-20
 
 ### Added
